@@ -1,0 +1,11 @@
+{
+  "name": "createcode-daemon",
+  "private": true,
+  "version": "4.1.0",
+  "type": "module",
+  "description": "Local daemon for the CreateCode Rust client. No runtime dependencies.",
+  "scripts": {
+    "start": "node server/daemon.mjs",
+    "daemon": "node server/daemon.mjs"
+  }
+}
