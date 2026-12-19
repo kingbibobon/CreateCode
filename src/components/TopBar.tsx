@@ -118,6 +118,7 @@ export function TopBar({
             ]}
           />
         )}
+        {hasConversation && <span className="adw-headerbar-sep hidden md:block" aria-hidden="true" />}
         <button
           type="button"
           onClick={() => setWorkspaceOpen(!workspaceOpen)}
@@ -158,6 +159,7 @@ export function TopBar({
         >
           <Search size={16} />
         </button>
+        <span className="adw-headerbar-sep hidden sm:block" aria-hidden="true" />
         <button
           type="button"
           className="theme-toggle adw-icon-btn hidden sm:inline-flex"

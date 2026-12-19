@@ -32,11 +32,17 @@ export function HomeGreeting() {
   const name = home.split(/[\\/]/).filter(Boolean).pop() || workspace.name || 'there'
   return (
     <div className="home-greeting flex flex-col items-center gap-3 text-center">
-      {showMascot && <ActivityMark mode="orbit" size={64} />}
-      <h1 className="text-[26px] font-bold leading-[1.2] text-ink">
+      {showMascot && (
+        <div className="home-mark">
+          <ActivityMark mode="orbit" size={68} />
+        </div>
+      )}
+      <h1 className="home-title">
         What should we build, <span className="accent-text">{name}</span>?
       </h1>
-      <p className="text-[13px] text-muted">Local-first agent. Your folder, your keys, your machine.</p>
+      <p className="max-w-md text-[13.5px] leading-relaxed text-muted">
+        Local-first agent. Your folder, your keys, your machine.
+      </p>
     </div>
   )
 }

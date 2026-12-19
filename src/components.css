@@ -27,7 +27,11 @@
   outline-offset: -2px;
   transition: outline-color 0.18s var(--ease-out-quint), background-color 0.18s ease;
 }
+.adw-searchbox:hover { background: rgb(var(--ink) / 0.09); }
 .adw-searchbox:focus-within { outline-color: rgb(var(--accent) / 0.6); background: rgb(var(--ink) / 0.07); }
+/* The custom clear button replaces WebKit's built-in cancel glyph. */
+.adw-searchbox > input::-webkit-search-cancel-button,
+.adw-searchbox > input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .adw-searchbox > input {
   flex: 1 1 auto;
   min-width: 0;
@@ -188,3 +192,78 @@ html.theme-switching *::after {
 .agent-activity { animation: card-in 0.3s var(--ease-out-quint) both; }
 .ring-draw { stroke-dasharray: 1; animation: ring-draw 1.6s var(--ease-in-out-quint) infinite; }
 @keyframes ring-draw { from { stroke-dashoffset: 1; } 70%, to { stroke-dashoffset: 0; } }
+
+/* Headerbar context usage: compact pill with a quiet progress track and tone. */
+.context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.055);
+  color: rgb(var(--muted));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.context-pill:hover { background: rgb(var(--ink) / 0.085); color: rgb(var(--ink)); }
+.context-pill[data-tone='warning'] { background: rgb(var(--warning) / 0.14); color: rgb(var(--warning)); }
+.context-pill[data-tone='danger'] { background: rgb(var(--danger) / 0.14); color: rgb(var(--danger)); }
+.context-pill[data-tone='warning']:hover { background: rgb(var(--warning) / 0.2); color: rgb(var(--warning)); }
+.context-pill[data-tone='danger']:hover { background: rgb(var(--danger) / 0.2); color: rgb(var(--danger)); }
+
+.context-track {
+  display: block;
+  width: 34px;
+  height: 4px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.12);
+  transition: background-color 0.18s ease;
+}
+.context-pill[data-tone='warning'] .context-track { background: rgb(var(--warning) / 0.24); }
+.context-pill[data-tone='danger'] .context-track { background: rgb(var(--danger) / 0.24); }
+
+.context-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  transition: width 0.5s var(--ease-out-quint), background-color 0.2s ease;
+}
+.context-pill[data-tone='ok'] .context-fill { background: rgb(var(--accent)); }
+
+.context-detail { display: none; }
+@media (min-width: 1280px) {
+  .context-detail { display: inline; }
+}
+
+/* Welcome screen: the mark floats gently and the headline is large and balanced. */
+.home-mark { animation: home-float 6s ease-in-out infinite; }
+@keyframes home-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.home-title {
+  font-size: clamp(25px, 3.2vw, 31px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: rgb(var(--ink));
+}
+
+/* Drag-and-drop overlay entering the composer. */
+.overlay-in { animation: mo-overlay 0.18s var(--ease-out-quint) both; }
+@keyframes mo-overlay {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-mark, .overlay-in { animation: none !important; }
+}

@@ -46,9 +46,9 @@ export function activityFor(tools: ToolMessage[]): { mode: ActivityMode; label: 
 export function AgentActivity({ tools, className }: { tools: ToolMessage[]; className?: string }) {
   const { mode, label } = activityFor(tools)
   return (
-    <div className={cn('agent-activity flex items-center gap-2.5 py-1', className)} role="status" aria-live="polite">
+    <div className={cn('agent-activity inline-flex w-fit items-center gap-2 rounded-full bg-ink/[.055] py-1 pl-1.5 pr-3.5', className)} role="status" aria-live="polite">
       <ActivityMark mode={mode} />
-      <span className="shimmer-text max-w-[60%] truncate text-[12.5px] font-medium">{label}…</span>
+      <span className="shimmer-text max-w-[280px] truncate text-[12px] font-medium">{label}…</span>
     </div>
   )
 }

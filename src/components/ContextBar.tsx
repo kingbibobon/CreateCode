@@ -11,7 +11,6 @@ import type { ModelInfo, Message } from '../types'
 import { getContextUsage, AUTO_COMPACT_THRESHOLD } from '../lib/context'
 import { useRuntime } from '../store/ui'
 import { formatCredits, sumCost } from '../lib/credits'
-import { cn } from '../lib/utils'
 import { Spinner } from './ui'
 
 interface ContextBarProps {
@@ -39,12 +38,10 @@ export function ContextBar({ messages, model, sessionId }: ContextBarProps) {
 
   return (
     <div
-      className={cn(
-        'flex items-center gap-1.5 whitespace-nowrap text-[12px] tabular-nums text-muted',
-        isWarning && 'text-warning',
-        isDanger && 'text-danger',
-      )}
-      title={`Context window: ~${used.toLocaleString()} of ${limit.toLocaleString()} tokens used (${pct}%)`}
+      className="context-pill"
+      data-tone={isDanger ? 'danger' : isWarning ? 'warning' : 'ok'}
+      title={`Context window: ~${used.toLocaleString()} of ${limit.toLocaleString()} tokens used (${pct}%)${spent > 0 ? ` · ${formatCredits(spent)} spent` : ''}`}
+      aria-label={`Context window used: ${pct}%`}
     >
       {compacting ? (
         <>
@@ -53,16 +50,18 @@ export function ContextBar({ messages, model, sessionId }: ContextBarProps) {
         </>
       ) : (
         <>
-          <span>
+          <span className="context-track" aria-hidden="true">
+            <span className="context-fill" style={{ width: `${Math.max(4, Math.min(100, pct))}%` }} />
+          </span>
+          <span className="font-semibold">{pct}%</span>
+          <span className="context-detail opacity-80">
             {formatTokens(used)} / {formatTokens(limit)}
           </span>
-          <span aria-hidden="true">·</span>
-          <span>{pct}%</span>
           {spent > 0 && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span title="Credits spent in this session (provider-reported, or tokens × model price)">{formatCredits(spent)}</span>
-            </>
+            <span className="opacity-80">
+              <span className="context-detail opacity-50"> · </span>
+              {formatCredits(spent)}
+            </span>
           )}
         </>
       )}

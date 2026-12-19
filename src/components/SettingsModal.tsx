@@ -2064,7 +2064,7 @@ export function SettingsModal() {
             <h2 id="settings-title" className="text-[16px] font-bold text-ink">
               Preferences
             </h2>
-            <p className="text-[12px] text-muted">CreateCode · v4.1.0</p>
+            <p className="text-[12px] text-muted">CreateCode · v4.1.1</p>
           </div>
           <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3" aria-label="Preferences">
             {TABS.map((item) => {

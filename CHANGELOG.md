@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.1.1
+
+**Interface refresh: closer to GNOME Adwaita, smoother, with better flows**
+- **Official libadwaita palette** for Light and Dark: `#fafafb` window, `#ffffff` headerbar and view cards, `#ebebed` sidebar, `#3584e4` accent, and the matching link, success, warning, danger and syntax colours. Dark uses `#222226` / `#2e2e32` with brighter syntax and status tones. Tints, tiles and tool icons are token-driven, so extension themes and Liquid Glass stay coherent.
+- **Adwaita shapes**: 6px buttons, entries and selects; pill suggested/destructive buttons and search fields; 12px cards, boxed lists, popovers, code blocks and dialogs; 8px navigation rows; 6px menu items.
+- **Motion system**: dialogs, popovers, toasts and the command palette now animate out as well as in; toasts show a quiet auto-dismiss timer; header title crossfades on conversation changes; Chat/Trajectory views crossfade; theme switches blend colours; switches and segmented pills spring; focus rings fade in; the active conversation gets a pop-in dot in the sidebar; the welcome mark floats gently. Everything honours reduced motion.
+- **Chrome and flows**: headerbar separator and 14px title; context usage is a compact progress pill (tooltip keeps exact tokens); sidebar search gets an icon field; welcome starters gained one-line hints; assistant replies carry the CreateCode mark; composer shortcut hints are keycaps; send/stop buttons are larger with press feedback; the drag-and-drop overlay animates in; markdown prose (headings, quotes, spacing, inline code) tightened for reading.
+- Version 4.1.1 across the app, CLI, desktop and packages.
+
 ## 4.1.0
 
 **Extension security: Sandbox and Trusted**

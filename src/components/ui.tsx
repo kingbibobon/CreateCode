@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CircleCheck, CircleX, Info, LoaderCircle, X } from 'lucide-react'
+import { usePresence } from '../lib/hooks'
 import { cn } from '../lib/utils'
 import { useUi } from '../store/ui'
 
@@ -24,6 +25,7 @@ export function Modal({
   const restoreRef = useRef<HTMLElement | null>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
+  const { mounted, closing } = usePresence(open, 170)
 
   useEffect(() => {
     if (!open) return
@@ -72,11 +74,17 @@ export function Modal({
     }
   }, [open])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4">
-      <button type="button" aria-label="Close dialog" tabIndex={-1} onClick={onClose} className="adw-scrim cursor-default" />
+    <div className={cn('fixed inset-0 z-[80] flex items-end justify-center p-0 sm:items-center sm:p-4', closing && 'pointer-events-none')}>
+      <button
+        type="button"
+        aria-label="Close dialog"
+        tabIndex={-1}
+        onClick={onClose}
+        className={cn('adw-scrim cursor-default', closing && 'is-closing')}
+      />
       <div
         ref={panelRef}
         role="dialog"
@@ -85,6 +93,7 @@ export function Modal({
         tabIndex={-1}
         className={cn(
           'adw-dialog max-h-[92dvh] w-full rounded-b-none sm:max-h-[92dvh] sm:rounded-b-[12px]',
+          closing && 'is-closing',
           wide ? 'sm:w-[min(1180px,97vw)]' : 'sm:w-[min(780px,96vw)]',
           className,
         )}
@@ -154,13 +163,14 @@ export function Switch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-[26px] w-12 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-40',
+        'relative inline-flex h-[26px] w-12 shrink-0 items-center rounded-full transition-colors duration-200 ease-out active:scale-95 disabled:opacity-40',
         checked ? 'bg-accent' : 'bg-ink/[.18]',
       )}
     >
       <span
+        aria-hidden="true"
         className={cn(
-          'pointer-events-none block h-[22px] w-[22px] rounded-full bg-white transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]',
+          'pointer-events-none block h-[22px] w-[22px] rounded-full bg-white shadow-none transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]',
           checked ? 'translate-x-[24px]' : 'translate-x-[2px]',
         )}
       />
@@ -174,7 +184,7 @@ export function RadioMark({ checked, className }: { checked: boolean; className?
     <span
       aria-hidden="true"
       className={cn(
-        'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+        'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition-all duration-200 ease-out',
         checked ? 'is-checked border-accent bg-accent' : 'border-ink/30',
         className,
       )}
@@ -339,7 +349,9 @@ export function StatusPage({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-10 text-center', className)}>
-      {icon && <div className="mb-4 flex h-12 w-12 items-center justify-center text-muted">{icon}</div>}
+      {icon && (
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[14px] bg-ink/[.055] text-muted">{icon}</div>
+      )}
       <h2 className="text-[16px] font-bold leading-tight text-ink">{title}</h2>
       {description && <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted">{description}</p>}
       {children && <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{children}</div>}
@@ -353,29 +365,53 @@ const toneStyles = {
   error: { icon: CircleX, className: 'text-[#ff7b63]' },
 }
 
-/* Bottom-center dark toast. */
+/* Bottom-center dark toast with a quiet auto-dismiss timer and exit animation. */
 export function ToastHost() {
   const toast = useUi((state) => state.toast)
   const dismiss = useUi((state) => state.dismissToast)
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<number | null>(null)
 
   useEffect(() => {
+    setClosing(false)
     if (!toast) return
-    const timer = window.setTimeout(() => dismiss(toast.id), 4500)
-    return () => window.clearTimeout(timer)
+    const fade = window.setTimeout(() => setClosing(true), 4260)
+    const timer = window.setTimeout(() => dismiss(toast.id), 4460)
+    return () => {
+      window.clearTimeout(fade)
+      window.clearTimeout(timer)
+    }
   }, [toast, dismiss])
+
+  useEffect(
+    () => () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current)
+    },
+    [],
+  )
 
   if (!toast) return null
   const tone = toneStyles[toast.tone]
   const Icon = tone.icon
+  const close = () => {
+    if (closing) return
+    setClosing(true)
+    if (closeTimer.current) window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => dismiss(toast.id), 180)
+  }
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[100] flex justify-center px-4">
-      <div role="status" className="adw-toast flex max-w-[min(92vw,480px)] items-center gap-2.5">
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn('adw-toast flex max-w-[min(92vw,480px)] items-center gap-2.5', closing && 'is-leaving')}
+      >
         <Icon size={16} className={cn('shrink-0', tone.className)} />
         <p className="min-w-0 flex-1 text-[13px] leading-snug">{toast.message}</p>
         <button
           type="button"
-          className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] text-white/70 hover:bg-white/10 hover:text-white"
-          onClick={() => dismiss(toast.id)}
+          className="-mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          onClick={close}
           aria-label="Dismiss"
         >
           <X size={14} />
@@ -390,13 +426,16 @@ export function ToastHost() {
 export function ConfirmDialog() {
   const confirm = useUi((state) => state.confirm)
   const resolve = useUi((state) => state.resolveConfirm)
-  const danger = confirm?.tone === 'danger'
+  const lastRef = useRef(confirm)
+  if (confirm) lastRef.current = confirm
+  const data = confirm ?? lastRef.current
+  const danger = data?.tone === 'danger'
 
   return (
     <Modal open={Boolean(confirm)} onClose={() => resolve(false)} className="sm:w-[420px]">
       <div className="p-6">
-        <h2 className="text-[16px] font-bold leading-tight">{confirm?.title}</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted">{confirm?.body}</p>
+        <h2 className="text-[16px] font-bold leading-tight">{data?.title}</h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">{data?.body}</p>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" className="adw-btn" onClick={() => resolve(false)}>
             Cancel
@@ -407,7 +446,7 @@ export function ConfirmDialog() {
             onClick={() => resolve(true)}
             className={cn('adw-btn', danger ? 'adw-btn-destructive' : 'adw-btn-suggested')}
           >
-            {confirm?.confirmLabel ?? 'Confirm'}
+            {data?.confirmLabel ?? 'Confirm'}
           </button>
         </div>
       </div>

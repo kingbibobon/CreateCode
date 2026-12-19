@@ -22,6 +22,7 @@ import { createId, useChats } from '../store/chats'
 import { toolLabel } from '../lib/tool-meta'
 import { formatBytes, cn } from '../lib/utils'
 import { Markdown } from './Markdown'
+import { LogoMark } from './Logo'
 import { ToolCallCard, diffForTool } from './ToolCallCard'
 import { DiffBadge } from './DiffView'
 import { AgentActivity } from './AgentActivity'
@@ -63,7 +64,7 @@ function UserBubble({
   if (editing) {
     return (
       <div className="flex justify-end">
-        <div className="w-full max-w-[88%] rounded-[12px] border border-accent bg-panel p-2 sm:max-w-[82%]">
+        <div className="w-full max-w-[88%] rounded-[14px] rounded-br-[6px] border border-accent bg-panel p-2 sm:max-w-[82%]">
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -440,7 +441,8 @@ export function AssistantBlock({
 
   const header = (
     <div className="flex min-h-[28px] items-center gap-2">
-      <span className="assistant-name text-[13px] font-bold">CreateCode</span>
+      <LogoMark size={18} />
+      <span className="assistant-name text-[13px] font-bold tracking-[-0.01em]">CreateCode</span>
       {message.stopped && (
         <span className="adw-badge gap-1">
           <Square size={8} fill="currentColor" />
@@ -473,10 +475,10 @@ export function AssistantBlock({
           <button
             type="button"
             onClick={() => setReasoningOpen((value) => !value)}
-            className="flex max-w-full items-center gap-1.5 rounded-[8px] py-0.5 text-left text-[13px] text-muted hover:text-ink"
+            className="flex max-w-full items-center gap-1.5 rounded-[8px] px-1.5 py-0.5 text-left text-[13px] text-muted transition-colors hover:bg-ink/[.05] hover:text-ink"
             aria-expanded={reasoningOpen}
           >
-            <ChevronRight size={16} className={cn('shrink-0 transition-transform duration-150', reasoningOpen && 'rotate-90')} />
+            <ChevronRight size={16} className={cn('shrink-0 transition-transform duration-200 ease-out', reasoningOpen && 'rotate-90')} />
             <span className="flex shrink-0 items-center gap-1.5 font-semibold">
               {streaming && <Spinner size={12} />}
               {streaming ? 'Thinking…' : 'Thought'}
@@ -498,7 +500,7 @@ export function AssistantBlock({
       )}
 
       {message.error && (
-        <div className="mt-3 rounded-[18px] border border-danger/30 bg-danger/10 px-4 py-3">
+        <div className="mt-3 rounded-[12px] border border-danger/30 bg-danger/10 px-4 py-3">
           <div className="flex items-start gap-2.5">
             <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />
             <div className="min-w-0 flex-1">

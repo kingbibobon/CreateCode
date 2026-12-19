@@ -112,7 +112,7 @@ import { mcp, sanitizeServerConfig } from './lib/mcp.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.resolve(HERE, '..', 'dist')
-const VERSION = '4.1.0'
+const VERSION = '4.1.1'
 const SESSION_COOKIE = 'createcode_session'
 const CSRF_HEADER = 'x-createcode-csrf'
 const SESSION_TTL = 14 * 24 * 60 * 60 * 1000

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useClickOutside } from '../../lib/hooks'
+import { useClickOutside, usePresence } from '../../lib/hooks'
 import { cn } from '../../lib/utils'
 import { RadioMark } from '../ui'
 
@@ -34,6 +34,7 @@ export function Popover({
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const { mounted, closing } = usePresence(open, 130)
   const [layout, setLayout] = useState<{ top?: number; bottom?: number; left: number; height: number }>({
     left: 0,
     height: maxHeight,
@@ -76,13 +77,14 @@ export function Popover({
   return (
     <div ref={wrapperRef} className="relative">
       {trigger}
-      {open &&
+      {mounted &&
         createPortal(
           <div
             ref={panelRef}
             style={{ width, maxHeight: layout.height, left: layout.left, top: layout.top, bottom: layout.bottom }}
             className={cn(
               'adw-popover thin-scroll fixed z-[95] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain',
+              closing && 'is-closing',
               className,
             )}
           >
@@ -116,7 +118,7 @@ export function MenuOption({
       role="menuitemradio"
       aria-checked={selected}
       onClick={onClick}
-      className="flex w-full items-start gap-3 rounded-[12px] px-3 py-2 text-left transition-colors hover:bg-ink/[.08]"
+      className="flex w-full items-start gap-3 rounded-[8px] px-3 py-2 text-left transition-colors duration-150 hover:bg-ink/[.08] active:bg-ink/[.11]"
     >
       <RadioMark checked={selected} className="mt-0.5" />
       <span className="min-w-0">

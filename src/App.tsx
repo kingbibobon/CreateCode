@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { TopBar, type ChatViewMode } from './components/TopBar'
 import { ChatView } from './components/ChatView'
@@ -65,9 +65,19 @@ export default function App() {
     startExtensions()
   }, [phase])
 
+  const firstTheme = useRef(true)
+  const firstStyle = useRef(true)
+
   useEffect(() => {
     const root = document.documentElement
     const media = window.matchMedia('(prefers-color-scheme: dark)')
+    let timer = 0
+    const blend = () => {
+      if (firstTheme.current) return
+      root.classList.add('theme-switching')
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => root.classList.remove('theme-switching'), 420)
+    }
     const apply = () => {
       const resolved = resolveTheme(theme, media.matches)
       root.dataset.theme = resolved
@@ -81,10 +91,18 @@ export default function App() {
         // Storage can be unavailable in private mode; the theme still applies.
       }
     }
+    const onChange = () => {
+      apply()
+      blend()
+    }
     apply()
-    if (theme !== 'system') return
-    media.addEventListener('change', apply)
-    return () => media.removeEventListener('change', apply)
+    blend()
+    firstTheme.current = false
+    if (theme === 'system') media.addEventListener('change', onChange)
+    return () => {
+      window.clearTimeout(timer)
+      media.removeEventListener('change', onChange)
+    }
   }, [theme])
 
   useEffect(() => {
@@ -96,6 +114,14 @@ export default function App() {
     } catch {
       // Storage can be unavailable; the style still applies for this session.
     }
+    if (firstStyle.current) {
+      firstStyle.current = false
+      return
+    }
+    // Let the panes cross-fade when switching between Flat and Liquid Glass.
+    root.classList.add('theme-switching')
+    const timer = window.setTimeout(() => root.classList.remove('theme-switching'), 420)
+    return () => window.clearTimeout(timer)
   }, [uiStyle])
 
   useEffect(() => {

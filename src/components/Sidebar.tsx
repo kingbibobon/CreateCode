@@ -9,8 +9,9 @@ import {
   Package,
   Pencil,
   Plus,
-  Rocket,
   Plug,
+  Rocket,
+  Search,
   Settings,
   Sparkles,
   Trash2,
@@ -292,14 +293,27 @@ export function Sidebar() {
           <Plus size={16} />
           New chat
         </button>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search conversations"
-          className="adw-search mb-1"
-          aria-label="Search conversations"
-        />
+        <div className="adw-searchbox mb-1">
+          <Search size={14} className="shrink-0 text-faint" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search conversations"
+            aria-label="Search conversations"
+          />
+          {query && (
+            <button
+              type="button"
+              className="adw-icon-btn adw-icon-btn-sm shrink-0"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              title="Clear search"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
       </div>
 
       <nav aria-label="Tools" className="stagger space-y-0.5 px-2 pt-1">
@@ -508,7 +522,7 @@ export function Sidebar() {
                                       })
                                     }}
                                     className={cn(
-                                      'adw-icon-btn adw-icon-btn-sm absolute right-1 top-1/2 -translate-y-1/2',
+                                      'adw-icon-btn adw-icon-btn-sm absolute right-1 top-1/2 -translate-y-1/2 transition-opacity duration-150',
                                       menu?.id === session.id ? 'opacity-100' : 'opacity-0 focus:opacity-100 group-hover/item:opacity-100',
                                     )}
                                     aria-label={`Actions for ${session.title}`}

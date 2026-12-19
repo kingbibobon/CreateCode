@@ -22,7 +22,7 @@ import { cn, formatBytes, readFileAsDataUrl, readFileAsText } from '../lib/utils
 import { ModelDeck, ModelDeckTrigger } from './ModelDeck'
 import { Popover, MenuLabel, MenuOption, TextButton } from './composer/Popover'
 import { createPortal } from 'react-dom'
-import { Spinner } from './ui'
+import { Kbd, Spinner } from './ui'
 import { PlusMenu } from './composer/PlusMenu'
 import { WorkspacePicker } from './composer/WorkspacePicker'
 import { TodoDock } from './TodoList'
@@ -560,11 +560,11 @@ export function Composer({
               <button
                 type="button"
                 onClick={onStop}
-                className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-ink/[.12] text-ink transition-colors hover:bg-ink/[.2]"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-ink/[.12] text-ink transition-all duration-150 hover:bg-ink/[.2] active:scale-90"
                 aria-label="Stop generating"
                 title="Stop"
               >
-                <Square size={12} fill="currentColor" />
+                <Square size={11} fill="currentColor" />
               </button>
             ) : (
               <button
@@ -572,8 +572,10 @@ export function Composer({
                 onClick={() => void submit()}
                 disabled={disabledSend}
                 className={cn(
-                  'flex h-[30px] w-[30px] items-center justify-center rounded-full transition-colors duration-150',
-                  disabledSend ? 'cursor-not-allowed bg-ink/[.08] text-faint' : 'bg-accent text-on-accent hover:bg-accent/90',
+                  'flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 ease-out active:scale-90',
+                  disabledSend
+                    ? 'cursor-not-allowed bg-ink/[.08] text-faint'
+                    : 'bg-accent text-on-accent hover:bg-accent/90 active:bg-accent/80',
                 )}
                 aria-label="Send message"
                 title="Send (Enter)"
@@ -585,7 +587,7 @@ export function Composer({
         </div>
 
         {dragging && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-dashed border-accent bg-panel">
+          <div className="overlay-in absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-[12px] border-2 border-dashed border-accent bg-panel">
             <Upload size={20} className="text-link" />
             <p className="text-[13px] font-semibold text-ink">Drop files to attach</p>
             <p className="text-[12px] text-muted">Images up to 5 MB · text up to 512 KB</p>
@@ -594,8 +596,15 @@ export function Composer({
       </div>
 
       {hints && (
-        <div className="mt-2 flex items-center justify-between gap-4 px-1 text-[12px] text-muted">
-          <span className="hidden sm:inline">Enter to send · Shift + Enter for a new line · / for commands</span>
+        <div className="mt-2.5 flex items-center justify-between gap-4 px-1 text-[12px] text-muted">
+          <span className="hidden items-center gap-1.5 sm:inline-flex">
+            <Kbd>Enter</Kbd> send
+            <span className="mx-0.5 text-faint">·</span>
+            <Kbd>Shift</Kbd>
+            <Kbd>Enter</Kbd> new line
+            <span className="mx-0.5 text-faint">·</span>
+            <Kbd>/</Kbd> commands
+          </span>
           <span className="flex items-center gap-1.5 sm:ml-auto">
             <ShieldCheck size={14} />
             Local daemon · keys encrypted at rest
@@ -608,8 +617,8 @@ export function Composer({
 
 function ArrowUpIcon() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-      <path d="M8 12.5V3.5M4.2 7.2L8 3.4l3.8 3.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 16 16" width="17" height="17" fill="none" aria-hidden="true">
+      <path d="M8 12.8V3.4M4 7.4 8 3.4l4 4" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

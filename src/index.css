@@ -94,7 +94,11 @@
   body {
     @apply bg-canvas font-sans text-[13px] leading-[1.5] text-ink antialiased;
     overscroll-behavior: none;
+    text-rendering: optimizeLegibility;
+    font-optical-sizing: auto;
   }
+
+  html { accent-color: rgb(var(--accent)); }
 
   ::selection { background: rgb(var(--accent) / 0.28); }
 
@@ -124,6 +128,7 @@
 
   .adw-headerbar-title { @apply truncate text-[14px] font-bold leading-tight tracking-[-0.006em]; }
   .adw-headerbar-subtitle { @apply truncate text-[12px] leading-tight text-muted; }
+  .adw-headerbar-sep { @apply mx-1 h-5 w-px shrink-0 self-center bg-line; }
 
   /* Buttons: Adwaita 6px corners for regular buttons, pill for suggested/destructive. */
   .adw-btn {
@@ -246,7 +251,8 @@
 .md {
   @apply font-sans text-ink;
   font-size: var(--chat-font-size, 14px);
-  line-height: 1.6;
+  line-height: 1.68;
+  letter-spacing: -0.002em;
   word-break: break-word;
 }
 
@@ -264,7 +270,7 @@
 }
 
 .md p {
-  margin: 0.7em 0;
+  margin: 0.72em 0;
 }
 
 .md h1,
@@ -272,21 +278,22 @@
 .md h3,
 .md h4 {
   @apply font-bold text-ink;
-  margin: 1.3em 0 0.5em;
+  margin: 1.45em 0 0.55em;
   line-height: 1.25;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 
 .md h1 {
-  font-size: 1.43em;
+  font-size: 1.5em;
 }
 
 .md h2 {
-  font-size: 1.21em;
+  font-size: 1.28em;
 }
 
 .md h3 {
-  font-size: 1.07em;
+  font-size: 1.1em;
 }
 
 .md h4 {
@@ -340,10 +347,16 @@
 }
 
 .md blockquote {
-  margin: 0.9em 0;
-  border-left: 3px solid rgb(var(--line));
-  padding: 0.1em 0 0.1em 0.9em;
+  margin: 1em 0;
+  border-left: 3px solid rgb(var(--accent) / 0.55);
+  border-radius: 0 8px 8px 0;
+  background: rgb(var(--ink) / 0.035);
+  padding: 0.55em 0.95em;
   color: rgb(var(--muted));
+}
+
+.md blockquote p {
+  margin: 0.25em 0;
 }
 
 .md hr {
@@ -911,6 +924,160 @@
   transition: background-color 0.18s ease, scale 0.18s var(--ease-spring);
 }
 
+/* ---- Exit animations & micro-motion -------------------------------------- */
+
+@keyframes mo-dialog-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@keyframes mo-sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes mo-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mo-pop-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@keyframes mo-toast-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes mo-toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes mo-view {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-dot {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.adw-dialog.is-closing {
+  animation: mo-dialog-out 0.17s ease-in both;
+  pointer-events: none;
+}
+
+.adw-scrim.is-closing {
+  animation: mo-fade-out 0.17s ease-in both;
+}
+
+.adw-popover.is-closing {
+  animation: mo-pop-out 0.13s ease-in both;
+  pointer-events: none;
+}
+
+.adw-toast {
+  position: relative;
+  overflow: hidden;
+}
+
+.adw-toast::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  transform-origin: left center;
+  background: rgb(255 255 255 / 0.28);
+  animation: mo-toast-timer 4.4s linear both;
+}
+
+.adw-toast.is-leaving {
+  animation: mo-toast-out 0.18s ease-in both;
+  pointer-events: none;
+}
+
+.adw-toast.is-leaving::after { display: none; }
+
+@media (max-width: 640px) {
+  .adw-dialog.is-closing {
+    animation-name: mo-sheet-out;
+  }
+}
+
+.view-swap {
+  animation: mo-view 0.3s var(--ease-out-quint) both;
+}
+
+/* The open conversation gets a small accent dot in the sidebar. */
+.ws-chat-row .adw-nav-row[aria-current='page'] {
+  position: relative;
+}
+
+.ws-chat-row .adw-nav-row[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  animation: mo-dot 0.28s var(--ease-spring) both;
+}
+
+.user-bubble {
+  border-bottom-right-radius: 6px;
+  transition: background-color 0.25s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -918,7 +1085,7 @@
     scroll-behavior: auto !important;
   }
   .heat-cell:hover { transform: none; }
-  .turn-in, .welcome-stagger > *, .stagger > *, .settings-tab, .attach-in, .jump-in, .heat-cell, .usage-bar, .adw-headerbar-title {
+  .turn-in, .welcome-stagger > *, .stagger > *, .settings-tab, .attach-in, .jump-in, .heat-cell, .usage-bar, .adw-headerbar-title, .view-swap {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

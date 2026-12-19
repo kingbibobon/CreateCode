@@ -1,4 +1,19 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+
+/** Keeps an overlay mounted for a short exit animation after `open` turns false. */
+export function usePresence(open: boolean, duration = 180) {
+  const [mounted, setMounted] = useState(open)
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      return
+    }
+    if (!mounted) return
+    const timer = window.setTimeout(() => setMounted(false), duration)
+    return () => window.clearTimeout(timer)
+  }, [open, mounted, duration])
+  return { mounted: open || mounted, closing: !open && mounted }
+}
 
 export function useClickOutside<T extends HTMLElement>(
   ref: RefObject<T | null>,

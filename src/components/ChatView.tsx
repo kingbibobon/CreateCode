@@ -23,18 +23,21 @@ const STARTERS = [
   {
     icon: Gamepad2,
     label: 'Build a game',
+    hint: 'Playable, one HTML file',
     prompt:
       'Build a small browser game as one self-contained index.html (canvas, no build step). Make it playable with keyboard and touch, with a score and a restart button. Put the whole file in a single html code block so I can preview it.',
   },
   {
     icon: LayoutTemplate,
     label: 'Design a landing page',
+    hint: 'Polished and responsive',
     prompt:
       'Design a polished, responsive landing page for a small indie game studio. Choose a distinctive typographic style, keep it to one file, and put everything in a single html code block so I can preview it.',
   },
   {
     icon: Bug,
     label: 'Trace a bug',
+    hint: 'Find it, fix it, verify',
     prompt:
       'Inspect this workspace for a real bug. Explain the root cause, make the smallest correct fix, and run the project checks.',
   },
@@ -275,10 +278,13 @@ export function ChatView({ view, onViewChange }: { view: ChatViewMode; onViewCha
                     onClick={() => useStarter(starter.prompt)}
                     className="lift-card group/start flex items-center gap-3 rounded-[12px] border border-line/70 bg-card px-3.5 py-3.5 text-left"
                   >
-                    <span className={cn('tool-icon h-9 w-9 rounded-[12px]', ['tint-blue', 'tint-purple', 'tint-green'][STARTERS.indexOf(starter) % 3])} aria-hidden="true">
+                    <span className={cn('tool-icon h-9 w-9 rounded-[10px]', ['tint-blue', 'tint-purple', 'tint-green'][STARTERS.indexOf(starter) % 3])} aria-hidden="true">
                       <starter.icon size={15} />
                     </span>
-                    <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-ink">{starter.label}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold leading-snug text-ink">{starter.label}</span>
+                      <span className="mt-0.5 block truncate text-[12px] leading-snug text-muted">{starter.hint}</span>
+                    </span>
                     <ChevronRight size={14} className="shrink-0 text-faint transition-transform duration-200 group-hover/start:translate-x-0.5 group-hover/start:text-accent" />
                   </button>
                 ))}
@@ -292,9 +298,11 @@ export function ChatView({ view, onViewChange }: { view: ChatViewMode; onViewCha
         <>
           <div className="relative min-h-0 flex-1">
             {view === 'trajectory' ? (
-              <TrajectoryView session={session} />
+              <div key="trajectory" className="view-swap flex min-h-0 flex-1 flex-col">
+                <TrajectoryView session={session} />
+              </div>
             ) : (
-              <>
+              <div key="chat" className="view-swap relative flex min-h-0 flex-1 flex-col">
                 <div
                   ref={scrollRef}
                   onScroll={(event) => {
@@ -332,7 +340,7 @@ export function ChatView({ view, onViewChange }: { view: ChatViewMode; onViewCha
                     Jump to latest
                   </button>
                 )}
-              </>
+              </div>
             )}
           </div>
 
