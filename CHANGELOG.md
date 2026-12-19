@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.2.0
+
+**Review, reuse and stay in flow**
+- **Changes review panel.** The workspace panel has a new **Changes** tab that collects every file the agent wrote or edited in the current conversation (`write_file`, `edit_file`, `rewrite_file`), grouped by turn with the request that started it, edit counts and +added/−removed line totals. Click a file to open it in the editor, or undo one file, or the whole turn, in one click.
+- **Per-file checkpoint restore.** The daemon's checkpoint restore now accepts a list of paths, so restoring one file leaves the other files of that turn undoable; the checkpoint is trimmed and dropped once nothing is left. The existing full-turn restore still works.
+- **`@`-mention workspace files.** Type `@` followed by part of a path at the end of a message to search the open workspace's files. Pick one with Enter, Tab or a click to attach it right away: text and code files up to 512 KB become text attachments, PNG/JPEG/WebP/GIF images up to 5 MB become image attachments. The `@query` token is removed from the message.
+- **Custom slash commands.** **Settings → Commands** lets you add up to 50 prompt snippets with a name (`a-z`, `0-9`, `-`), description and prompt. They join the composer's `/` menu; `/name args` sends the expanded prompt, substituting `{{args}}` or appending the arguments on a new line. Built-in names are reserved and input is validated both in the app and in the daemon.
+- **Pinned conversations.** Pin or unpin any conversation from its sidebar menu. Pinned chats sort to the top of their workspace group with a pin mark and stay pinned across restarts and exports.
+- **Desktop tray and finish notifications.** The desktop app shows a tray icon (Show CreateCode / Quit, click to show or hide the window) and the window now raises a system notification when a turn finishes while CreateCode is hidden or in the background. Turn it on or off under Preferences → General → "Notify when a turn finishes"; the app asks for browser notification permission when you enable it.
+- **Keyboard shortcut sheet.** Press `?` anywhere outside a text field (or run **Keyboard shortcuts** from the command palette) to open a sheet listing every app, composer and workspace shortcut, adapted to macOS key names.
+- **New settings** (`customCommands`, `notifyOnFinish`) are validated and persisted by the daemon and survive snapshots, restores and resets.
+- Version 4.2.0 across the app, CLI, desktop and packages.
+
 ## 4.1.1
 
 **Interface refresh: closer to GNOME Adwaita, smoother, with better flows**

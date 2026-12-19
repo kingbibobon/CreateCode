@@ -8,6 +8,7 @@ import { getProviderName } from '../../data/providers'
 import { describeRequestError } from '../../lib/sse'
 import { messageCost } from '../../lib/credits'
 import { MAX_RETRIES, backoffMs, classifyProviderError } from '../../lib/retry'
+import { notifyTurnFinish } from '../../lib/notify'
 import type { AdapterResult } from '../../agent/adapters/shared'
 import { createTurnQueue, lastUserMessageId } from '../../agent/queue'
 import { resolveToolSetting } from '../mcp-tools'
@@ -407,6 +408,7 @@ export class AgentLoopService extends Service {
         error: turnError,
       }
       this.ctx.events.emit('agent/turn-finish', turnResult)
+      if (!turnResult.stopped && !turnResult.error) notifyTurnFinish(sessionId)
     }
   }
 }

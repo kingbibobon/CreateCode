@@ -112,7 +112,7 @@ import { mcp, sanitizeServerConfig } from './lib/mcp.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DIST = path.resolve(HERE, '..', 'dist')
-const VERSION = '4.1.1'
+const VERSION = '4.2.0'
 const SESSION_COOKIE = 'createcode_session'
 const CSRF_HEADER = 'x-createcode-csrf'
 const SESSION_TTL = 14 * 24 * 60 * 60 * 1000
@@ -260,6 +260,27 @@ function sanitizeSettings(patch, current = {}) {
   if (source.mode === 'build' || source.mode === 'plan') next.mode = source.mode
   if (typeof source.aiSessionTitles === 'boolean') next.aiSessionTitles = source.aiSessionTitles
   if (typeof source.showMascot === 'boolean') next.showMascot = source.showMascot
+  if (typeof source.notifyOnFinish === 'boolean') next.notifyOnFinish = source.notifyOnFinish
+  if (Array.isArray(source.customCommands)) {
+    const reserved = new Set(['search', 'plan', 'build', 'new', 'workspace', 'deploy', 'settings', 'compact', 'clear'])
+    const commands = []
+    const seen = new Set()
+    for (const item of source.customCommands.slice(0, 50)) {
+      if (!item || typeof item !== 'object') continue
+      const name = typeof item.name === 'string' ? item.name.trim().toLowerCase().replace(/^\/+/, '') : ''
+      if (!/^[a-z0-9-]{1,24}$/.test(name) || reserved.has(name) || seen.has(name)) continue
+      const prompt = typeof item.prompt === 'string' ? item.prompt.slice(0, 8000) : ''
+      if (!prompt.trim()) continue
+      seen.add(name)
+      commands.push({
+        name,
+        description: typeof item.description === 'string' ? item.description.slice(0, 160) : '',
+        prompt,
+      })
+      if (commands.length >= 50) break
+    }
+    next.customCommands = commands
+  }
   if (source.workspacePrompts && typeof source.workspacePrompts === 'object' && !Array.isArray(source.workspacePrompts)) {
     const prompts = {}
     for (const [root, prompt] of Object.entries(source.workspacePrompts).slice(0, 300)) {
@@ -1193,7 +1214,11 @@ async function route(req, res) {
         return
       }
       if (restore && method === 'POST') {
-        json(res, 200, await restoreCheckpoint(checkpointId))
+        const body = await readJson(req, 64 * 1024).catch(() => ({}))
+        const paths = Array.isArray(body?.paths)
+          ? body.paths.filter((value) => typeof value === 'string').slice(0, 200)
+          : null
+        json(res, 200, await restoreCheckpoint(checkpointId, paths && paths.length > 0 ? paths : null))
         return
       }
       throw new HttpError(405, 'Method not allowed.', 'method_not_allowed')

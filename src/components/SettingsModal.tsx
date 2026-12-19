@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Cloud,
+  Command,
   Cpu,
   Download,
   Eye,
@@ -25,6 +26,7 @@ import {
   Moon,
   Package,
   Palette,
+  Pencil,
   RefreshCw,
   Rocket,
   RotateCcw,
@@ -42,7 +44,7 @@ import {
   X,
   ListChecks,
 } from 'lucide-react'
-import type { DeployProviderId, Effort, InstalledSkill, ModelInfo, ProviderId, SearchProvider, BuiltinToolName } from '../types'
+import type { CustomCommand, DeployProviderId, Effort, InstalledSkill, ModelInfo, ProviderId, SearchProvider, BuiltinToolName } from '../types'
 import type { LucideIcon } from 'lucide-react'
 import { EFFORT_LABELS, PROVIDERS, PROVIDER_MAP } from '../data/providers'
 import { useSkills } from '../store/skills'
@@ -62,6 +64,8 @@ import { executeDaemonTool, resetScope } from '../lib/daemon'
 import { effortOptions, reasoningSummary } from '../lib/reasoning'
 import { scopeGatewayModels } from '../lib/gateway'
 import { PERMISSION_MODES, permissionMode, permissionTools } from '../lib/permissions'
+import { CUSTOM_COMMAND_NAME, MAX_CUSTOM_COMMANDS, RESERVED_COMMANDS } from '../lib/custom-commands'
+import { requestNotifyPermission } from '../lib/notify'
 import { cn, formatBytes } from '../lib/utils'
 import { LogoMark } from './Logo'
 import { useMcp } from '../store/mcp'
@@ -73,6 +77,7 @@ const TABS: readonly TabDef[] = [
   { id: 'general', label: 'General', icon: SlidersHorizontal, description: 'Permissions, appearance and conversation display.' },
   { id: 'models', label: 'Models', icon: Cpu, description: 'Providers, encrypted keys, live models and reasoning defaults.' },
   { id: 'tools', label: 'Tools', icon: Wrench, description: 'What CreateCode can do on this machine, and when it must ask.' },
+  { id: 'commands', label: 'Commands', icon: Command, description: 'Custom slash prompts you can run from the composer.' },
   { id: 'search', label: 'Search', icon: Globe2, description: 'Give the agent current web results with your own key.' },
   { id: 'skills', label: 'Skills', icon: Sparkles, description: 'Skill folders the agent loads on demand: upload a folder or install from npm.' },
   { id: 'mcp', label: 'MCP', icon: Link2, description: 'Model Context Protocol servers now have their own panel, with OAuth sign-in and local, HTTP and SSE connections.' },
@@ -1450,6 +1455,175 @@ function DeployTab() {
   )
 }
 
+function CommandsTab() {
+  const customCommands = useSettings((state) => state.customCommands)
+  const update = useSettings((state) => state.update)
+  const askConfirm = useUi((state) => state.askConfirm)
+  const notify = useUi((state) => state.notify)
+  const [draft, setDraft] = useState({ name: '', description: '', prompt: '' })
+  const [editing, setEditing] = useState<string | null>(null)
+
+  const resetDraft = () => {
+    setDraft({ name: '', description: '', prompt: '' })
+    setEditing(null)
+  }
+
+  const save = () => {
+    const name = draft.name.trim().toLowerCase().replace(/^\/+/, '')
+    if (!CUSTOM_COMMAND_NAME.test(name)) {
+      notify('Use 1–24 lowercase letters, digits or dashes for the command name.', 'error')
+      return
+    }
+    if (RESERVED_COMMANDS.has(name)) {
+      notify(`/${name} is a built-in command. Pick another name.`, 'error')
+      return
+    }
+    const prompt = draft.prompt.trim()
+    if (!prompt) {
+      notify('Write the prompt this command should send.', 'error')
+      return
+    }
+    const existing = customCommands.find((item) => item.name === name)
+    if (existing && editing !== name) {
+      notify(`/${name} already exists. Edit it instead.`, 'error')
+      return
+    }
+    if (!editing && customCommands.length >= MAX_CUSTOM_COMMANDS) {
+      notify(`You can keep up to ${MAX_CUSTOM_COMMANDS} custom commands.`, 'error')
+      return
+    }
+    const entry: CustomCommand = { name, description: draft.description.trim().slice(0, 160), prompt: prompt.slice(0, 8000) }
+    const next = editing
+      ? customCommands.map((item) => (item.name === editing ? entry : item))
+      : [...customCommands, entry]
+    update({ customCommands: next })
+    resetDraft()
+    notify(`Saved /${name}.`, 'success')
+  }
+
+  const edit = (command: CustomCommand) => {
+    setEditing(command.name)
+    setDraft({ name: command.name, description: command.description, prompt: command.prompt })
+  }
+
+  const remove = async (command: CustomCommand) => {
+    const confirmed = await askConfirm({
+      title: `Delete /${command.name}?`,
+      body: 'The custom command is removed from Settings. Your conversations are not changed.',
+      confirmLabel: 'Delete command',
+      tone: 'danger',
+    })
+    if (!confirmed) return
+    update({ customCommands: customCommands.filter((item) => item.name !== command.name) })
+    if (editing === command.name) resetDraft()
+  }
+
+  return (
+    <div className="mx-5 my-5 sm:mx-8">
+      <div className="adw-boxed p-4">
+        <p className="adw-row-title">{editing ? `Edit /${editing}` : 'New command'}</p>
+        <p className="adw-row-subtitle">
+          Type /name in the composer and the command expands into this prompt. Use {'{{args}}'} where the text typed after the
+          command should go; otherwise those words are appended at the end.
+        </p>
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-[180px_1fr]">
+          <div>
+            <Label hint="a-z, 0-9, -">Command</Label>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[13px] text-muted">/</span>
+              <input
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                placeholder="review"
+                spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
+                className={cn(fieldClass, 'font-mono text-[12px]')}
+              />
+            </div>
+          </div>
+          <div>
+            <Label hint="optional">Description</Label>
+            <input
+              value={draft.description}
+              onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+              placeholder="Review the diff like a senior engineer"
+              className={fieldClass}
+            />
+          </div>
+        </div>
+        <div className="mt-2.5">
+          <Label hint="up to 8000 characters">Prompt</Label>
+          <textarea
+            value={draft.prompt}
+            onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
+            placeholder="Review this change for bugs, missing tests and risky edits: {{args}}"
+            rows={4}
+            className={cn(fieldClass, 'thin-scroll min-h-[92px] resize-y py-2 leading-[1.6]')}
+          />
+        </div>
+        <div className="mt-2.5 flex items-center gap-2">
+          <button type="button" onClick={save} className="adw-btn adw-btn-suggested">
+            <Check size={16} />
+            {editing ? 'Save changes' : 'Add command'}
+          </button>
+          {editing && (
+            <button type="button" onClick={resetDraft} className="adw-btn">
+              <X size={16} />
+              Cancel
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <h3 className="adw-heading">Your commands</h3>
+          <span className="text-[12px] text-muted">
+            {customCommands.length} of {MAX_CUSTOM_COMMANDS}
+          </span>
+        </div>
+        {customCommands.length === 0 ? (
+          <div className="adw-boxed px-4 py-5 text-[13px] text-muted">
+            No custom commands yet. Add one above and it appears in the composer&apos;s / menu.
+          </div>
+        ) : (
+          <div className="adw-boxed divide-y divide-line">
+            {customCommands.map((command) => (
+              <div key={command.name} className="flex items-start gap-2 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[13px] font-semibold text-ink">/{command.name}</p>
+                  {command.description && <p className="mt-0.5 text-[13px] text-ink">{command.description}</p>}
+                  <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[12px] leading-relaxed text-muted">{command.prompt}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => edit(command)}
+                  className="adw-icon-btn adw-icon-btn-sm"
+                  title={`Edit /${command.name}`}
+                  aria-label={`Edit /${command.name}`}
+                >
+                  <Pencil size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(command)}
+                  className="adw-icon-btn adw-icon-btn-sm hover:!text-danger"
+                  title={`Delete /${command.name}`}
+                  aria-label={`Delete /${command.name}`}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="mt-3 px-1 text-[12px] text-muted">Changes are saved automatically to this computer.</p>
+    </div>
+  )
+}
+
 function GeneralTab() {
   const settings = useSettings()
   const update = useSettings((state) => state.update)
@@ -1605,6 +1779,29 @@ function GeneralTab() {
           <p className="adw-row-subtitle">The CreateCode mark above the greeting on the home screen. Off by default.</p>
         </div>
         <Switch checked={settings.showMascot} onChange={(showMascot) => update({ showMascot })} label="Show mascot" />
+      </div>
+
+      <div className="adw-row flex-wrap justify-between gap-3">
+        <div className="min-w-0">
+          <p className="adw-row-title">Notify when a turn finishes</p>
+          <p className="adw-row-subtitle">Send a system notification when a reply is ready while CreateCode is hidden or in another window.</p>
+        </div>
+        <Switch
+          checked={settings.notifyOnFinish}
+          onChange={async (enabled) => {
+            if (!enabled) {
+              update({ notifyOnFinish: false })
+              return
+            }
+            const granted = await requestNotifyPermission()
+            if (!granted) {
+              notify('Notifications are blocked by the browser or system settings.', 'error')
+              return
+            }
+            update({ notifyOnFinish: true })
+          }}
+          label="Notify when a turn finishes"
+        />
       </div>
 
       <div className="adw-row flex-wrap justify-between gap-3">
@@ -2064,7 +2261,7 @@ export function SettingsModal() {
             <h2 id="settings-title" className="text-[16px] font-bold text-ink">
               Preferences
             </h2>
-            <p className="text-[12px] text-muted">CreateCode · v4.1.1</p>
+            <p className="text-[12px] text-muted">CreateCode · v4.2.0</p>
           </div>
           <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3" aria-label="Preferences">
             {TABS.map((item) => {
@@ -2134,6 +2331,7 @@ export function SettingsModal() {
               {tab === 'general' && <GeneralTab />}
               {tab === 'models' && <ModelsTab />}
               {tab === 'tools' && <ToolsTab />}
+              {tab === 'commands' && <CommandsTab />}
               {tab === 'search' && <SearchTab />}
               {tab === 'skills' && <SkillsTab />}
               {tab === 'mcp' && <McpLauncher />}

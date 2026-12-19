@@ -8,6 +8,8 @@ import {
   MoreHorizontal,
   Package,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   Plug,
   Rocket,
@@ -47,6 +49,7 @@ export function Sidebar() {
   const setActive = useChats((state) => state.setActive)
   const newChat = useChats((state) => state.newChat)
   const renameSession = useChats((state) => state.renameSession)
+  const updateSession = useChats((state) => state.updateSession)
   const deleteSession = useChats((state) => state.deleteSession)
   const settings = useSettings()
   const workspace = useWorkspace((state) => state.info)
@@ -136,7 +139,9 @@ export function Sidebar() {
       const key = session.workspace || NONE
       byWorkspace.set(key, [...(byWorkspace.get(key) ?? []), session])
     }
-    for (const list of byWorkspace.values()) list.sort((a, b) => b.updatedAt - a.updatedAt)
+    for (const list of byWorkspace.values()) {
+      list.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
+    }
     const known = new Set(workspaces.map((entry) => entry.path))
     const rows = workspaces.map((entry) => ({
       key: entry.path,
@@ -151,7 +156,7 @@ export function Sidebar() {
         key,
         name: key === NONE ? 'No workspace' : key.split(/[\\/]/).filter(Boolean).pop() || key,
         path: null,
-        lastOpened: list[0]?.updatedAt ?? 0,
+        lastOpened: list.reduce((latest, item) => Math.max(latest, item.updatedAt), 0),
         sessions: list,
       })
     }
@@ -494,7 +499,12 @@ export function Sidebar() {
                                     aria-current={activeId === session.id ? 'page' : undefined}
                                     className="adw-nav-row h-[30px] gap-2 pr-8"
                                   >
-                                    <span className={cn('min-w-0 flex-1 truncate', titling[session.id] && 'shimmer-text')}>{session.title}</span>
+                                    <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                                      {session.pinned && (
+                                        <Pin size={12} className="shrink-0 -rotate-45 text-muted" aria-label="Pinned" />
+                                      )}
+                                      <span className={cn('min-w-0 truncate', titling[session.id] && 'shimmer-text')}>{session.title}</span>
+                                    </span>
                                     {streaming[session.id] ? (
                                       <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-link group-hover/item:hidden" title="Agent is running">
                                         <span className="adw-spinner h-3 w-3" aria-hidden="true" />
@@ -604,6 +614,22 @@ export function Sidebar() {
                   </button>
                   <button type="button" role="menuitem" onClick={() => void aiRename(session.id)} className="adw-menu-item">
                     <Sparkles size={16} className="text-muted" /> Name with AI
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      updateSession(session.id, { pinned: !session.pinned })
+                      setMenu(null)
+                    }}
+                    className="adw-menu-item"
+                  >
+                    {session.pinned ? (
+                      <PinOff size={16} className="text-muted" />
+                    ) : (
+                      <Pin size={16} className="text-muted" />
+                    )}
+                    {session.pinned ? 'Unpin' : 'Pin to top'}
                   </button>
                   <button type="button" role="menuitem" onClick={() => exportChat(session.id)} className="adw-menu-item">
                     <Download size={16} className="text-muted" /> Export JSON

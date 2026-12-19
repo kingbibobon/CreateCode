@@ -428,10 +428,11 @@ export function getCheckpoint(id: string) {
   return api<CheckpointSummary>(`/api/checkpoints/${encodeURIComponent(id)}`)
 }
 
-export function restoreCheckpoint(id: string) {
+export function restoreCheckpoint(id: string, paths?: string[]) {
+  const body = Array.isArray(paths) && paths.length > 0 ? { paths } : {}
   return api<{ id: string; restored: string[]; removed: string[]; skipped: string[] }>(
     `/api/checkpoints/${encodeURIComponent(id)}/restore`,
-    { method: 'POST', body: JSON.stringify({}) },
+    { method: 'POST', body: JSON.stringify(body) },
   )
 }
 

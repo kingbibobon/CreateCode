@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Globe2,
   Info,
+  Keyboard,
   MessageSquare,
   Moon,
   Palette,
@@ -119,6 +120,17 @@ export function CommandPalette() {
         },
       },
       {
+        id: 'action-shortcuts',
+        label: 'Keyboard shortcuts',
+        hint: 'See every shortcut in CreateCode',
+        group: 'Settings',
+        icon: Keyboard,
+        action: () => {
+          close()
+          useUi.getState().setShortcutsOpen(true)
+        },
+      },
+      {
         id: 'action-models',
         label: 'Model settings',
         hint: 'Providers, encrypted keys and reasoning',
@@ -221,7 +233,7 @@ export function CommandPalette() {
     ]
 
     const chatCommands: PaletteCommand[] = [...sessions]
-      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt)
       .map((session) => ({
         id: `chat-${session.id}`,
         label: session.title,

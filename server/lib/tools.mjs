@@ -18,7 +18,7 @@ import { isIP } from 'node:net'
 import path from 'node:path'
 import { HttpError } from './http.mjs'
 import { loadState, loadSecretsSafe } from './store.mjs'
-import { describeCheckpoint, dropCheckpoint, readCheckpoint, recordBefore } from './checkpoints.mjs'
+import { describeCheckpoint, readCheckpoint, recordBefore, trimCheckpoint } from './checkpoints.mjs'
 
 const MAX_READ = Infinity // no cap: read_file/edit_file handle files of any size
 const MAX_MEDIA = 5 * 1024 * 1024
@@ -923,19 +923,34 @@ export async function readProjectInstructions() {
 
 const FILE_MUTATIONS = new Set(['write_file', 'rewrite_file', 'edit_file'])
 
-/** Undo the file edits recorded for one turn. Shell changes are not part of a checkpoint. */
-export async function restoreCheckpoint(id) {
+/**
+ * Undo the file edits recorded for one turn. Shell changes are not part of a checkpoint.
+ * Pass `only` (an array of workspace paths) to restore some files and keep the rest undoable.
+ */
+export async function restoreCheckpoint(id, only = null) {
   const checkpoint = await readCheckpoint(id)
   if (!checkpoint) throw new HttpError(404, 'This checkpoint has expired or does not exist.', 'checkpoint_missing')
   const root = await workspaceRoot()
   if (checkpoint.root !== root) {
     throw new HttpError(409, 'This checkpoint belongs to a different workspace.', 'checkpoint_workspace')
   }
+  const requested = Array.isArray(only)
+    ? new Set(only.filter((value) => typeof value === 'string' && value))
+    : null
+  if (requested && requested.size === 0) {
+    throw new HttpError(400, 'Choose at least one file to restore.', 'checkpoint_paths')
+  }
   const restored = []
   const removed = []
   const skipped = []
-  for (const [relative, entry] of Object.entries(checkpoint.files)) {
+  const handled = []
+  const entries = Object.entries(checkpoint.files).filter(([relative]) => !requested || requested.has(relative))
+  if (entries.length === 0) {
+    throw new HttpError(404, 'None of those files are part of this checkpoint.', 'checkpoint_file_missing')
+  }
+  for (const [relative, entry] of entries) {
     const { absolute } = await resolveWorkspacePath(relative, { allowRoot: false })
+    handled.push(relative)
     if (entry.skipped) {
       skipped.push(relative)
       continue
@@ -950,7 +965,7 @@ export async function restoreCheckpoint(id) {
     if (typeof entry.mode === 'number') await chmod(absolute, entry.mode).catch(() => undefined)
     restored.push(relative)
   }
-  await dropCheckpoint(id)
+  await trimCheckpoint(id, handled)
   return { id, restored, removed, skipped }
 }
 

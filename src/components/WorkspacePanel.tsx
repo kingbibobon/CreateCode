@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Copy,
+  FileDiff as FileDiffIcon,
   FilePlus2,
   FileText,
   Folder,
@@ -28,6 +29,7 @@ import { useWorkspace } from '../store/workspace'
 import { PreviewPane } from './PreviewPane'
 import { FileIcon, FolderIcon } from './FileIcon'
 import { SessionsTab } from './SessionsTab'
+import { ChangesTab, collectSessionChanges } from './ChangesTab'
 import { useChats } from '../store/chats'
 import { Spinner } from './ui'
 
@@ -233,8 +235,18 @@ export function WorkspacePanel() {
 
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const sessionCount = useChats((state) => state.sessions.length)
-  const [tab, setTab] = useState<'files' | 'preview' | 'git' | 'sessions'>('files')
+  const sessions = useChats((state) => state.sessions)
+  const activeSessionId = useChats((state) => state.activeId)
+  const sessionCount = sessions.length
+  const activeSession = useMemo(
+    () => sessions.find((session) => session.id === activeSessionId),
+    [sessions, activeSessionId],
+  )
+  const changeCount = useMemo(
+    () => collectSessionChanges(activeSession).reduce((total, turn) => total + turn.files.length, 0),
+    [activeSession],
+  )
+  const [tab, setTab] = useState<'files' | 'preview' | 'changes' | 'git' | 'sessions'>('files')
   const [choosing, setChoosing] = useState(!info.available)
   const [editor, setEditor] = useState<{ mode: 'create-file' | 'create-dir' | 'rename'; value: string } | null>(
     null,
@@ -416,7 +428,11 @@ export function WorkspacePanel() {
       />
       <aside className={cn(
           'workspace-panel fixed inset-y-0 right-0 z-50 flex h-dvh w-[min(96vw,400px)] flex-col border-l border-line bg-panel shadow-popover xl:static xl:z-auto xl:h-auto xl:shadow-none',
-          tab === 'preview' && info.available && !choosing ? 'sm:w-[min(96vw,620px)] xl:w-[560px]' : 'xl:w-[360px]',
+          tab === 'preview' && info.available && !choosing
+            ? 'sm:w-[min(96vw,620px)] xl:w-[560px]'
+            : tab === 'changes'
+              ? 'xl:w-[400px]'
+              : 'xl:w-[360px]',
         )}
       >
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
@@ -467,55 +483,72 @@ export function WorkspacePanel() {
         ) : (
           <>
             <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-1.5">
-              <button
-                type="button"
-                onClick={() => setTab('files')}
-                aria-pressed={tab === 'files'}
-                className={cn(
-                  'h-8 rounded-[8px] px-2.5 text-[13px] font-semibold',
-                  tab === 'files' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
-                )}
-              >
-                Files
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('preview')}
-                aria-pressed={tab === 'preview'}
-                className={cn(
-                  'h-8 rounded-[8px] px-2.5 text-[13px] font-semibold',
-                  tab === 'preview' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
-                )}
-              >
-                Preview
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('sessions')}
-                aria-pressed={tab === 'sessions'}
-                className={cn(
-                  'h-8 rounded-[8px] px-2.5 text-[13px] font-semibold',
-                  tab === 'sessions' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
-                )}
-              >
-                Sessions <span className="text-muted">· {sessionCount}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('git')}
-                aria-pressed={tab === 'git'}
-                className={cn(
-                  'h-8 rounded-[8px] px-2.5 text-[13px] font-semibold',
-                  tab === 'git' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
-                )}
-              >
-                Git {git.entries.length > 0 && <span className="text-warning">· {git.entries.length}</span>}
-              </button>
-              <div className="ml-auto flex items-center gap-0.5">
+              <div className="thin-scroll flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
+                <button
+                  type="button"
+                  onClick={() => setTab('files')}
+                  aria-pressed={tab === 'files'}
+                  className={cn(
+                    'h-8 shrink-0 rounded-[8px] px-2 text-[12px] font-semibold',
+                    tab === 'files' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
+                  )}
+                >
+                  Files
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('preview')}
+                  aria-pressed={tab === 'preview'}
+                  className={cn(
+                    'h-8 shrink-0 rounded-[8px] px-2 text-[12px] font-semibold',
+                    tab === 'preview' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
+                  )}
+                >
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('changes')}
+                  aria-pressed={tab === 'changes'}
+                  className={cn(
+                    'flex h-8 shrink-0 items-center gap-1 rounded-[8px] px-2 text-[12px] font-semibold',
+                    tab === 'changes' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
+                  )}
+                >
+                  <FileDiffIcon size={14} />
+                  Changes {changeCount > 0 && <span className="text-muted">· {changeCount}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('sessions')}
+                  aria-pressed={tab === 'sessions'}
+                  className={cn(
+                    'h-8 shrink-0 rounded-[8px] px-2 text-[12px] font-semibold',
+                    tab === 'sessions' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
+                  )}
+                >
+                  Sessions <span className="text-muted">· {sessionCount}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('git')}
+                  aria-pressed={tab === 'git'}
+                  className={cn(
+                    'h-8 shrink-0 rounded-[8px] px-2 text-[12px] font-semibold',
+                    tab === 'git' ? 'bg-ink/[.11] text-ink' : 'text-muted hover:bg-ink/[.07] hover:text-ink',
+                  )}
+                >
+                  Git {git.entries.length > 0 && <span className="text-warning">· {git.entries.length}</span>}
+                </button>
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
                 <button
                   type="button"
                   className="adw-icon-btn adw-icon-btn-sm"
-                  onClick={() => setEditor({ mode: 'create-file', value: '' })}
+                  onClick={() => {
+                    setTab('files')
+                    setEditor({ mode: 'create-file', value: '' })
+                  }}
                   title="New file"
                   aria-label="New file"
                 >
@@ -524,7 +557,10 @@ export function WorkspacePanel() {
                 <button
                   type="button"
                   className="adw-icon-btn adw-icon-btn-sm"
-                  onClick={() => setEditor({ mode: 'create-dir', value: '' })}
+                  onClick={() => {
+                    setTab('files')
+                    setEditor({ mode: 'create-dir', value: '' })
+                  }}
                   title="New folder"
                   aria-label="New folder"
                 >
@@ -679,6 +715,8 @@ export function WorkspacePanel() {
               </>
             ) : tab === 'preview' ? (
               <PreviewPane />
+            ) : tab === 'changes' ? (
+              <ChangesTab onShowFile={() => setTab('files')} />
             ) : tab === 'sessions' ? (
               <SessionsTab />
             ) : (

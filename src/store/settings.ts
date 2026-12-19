@@ -22,6 +22,7 @@ import {
 } from '../lib/daemon'
 import { defaultEffort, normalizeEffort } from '../lib/reasoning'
 import { normalizeTheme } from '../lib/themes'
+import { sanitizeCustomCommands } from '../lib/custom-commands'
 
 export const DEFAULT_SYSTEM_PROMPT = `You are CreateCode, a senior engineer and coding agent built by Bibobonking. You work directly in the user's open folder through a local daemon. The shell, file, git, search and deploy tools are real and act on real files.
 
@@ -99,6 +100,7 @@ const DEFAULTS: AppSettings = {
   maxTokens: 8192,
   systemPrompt: DEFAULT_SYSTEM_PROMPT,
   workspacePrompts: {},
+  customCommands: [],
   providers: {},
   searchProvider: 'duckduckgo',
   tools: DEFAULT_TOOLS,
@@ -111,6 +113,7 @@ const DEFAULTS: AppSettings = {
   autoCollapseWork: true,
   aiSessionTitles: true,
   showMascot: false,
+  notifyOnFinish: true,
 }
 
 const EFFORTS = new Set<Effort>(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
@@ -216,7 +219,9 @@ function buildSettings(persisted?: Partial<AppSettings>): AppSettings {
     autoCollapseWork: saved.autoCollapseWork !== false,
     aiSessionTitles: saved.aiSessionTitles !== false,
     showMascot: saved.showMascot === true,
+    notifyOnFinish: saved.notifyOnFinish !== false,
     workspacePrompts: sanitizeWorkspacePrompts(saved.workspacePrompts),
+    customCommands: sanitizeCustomCommands(saved.customCommands),
   }
 }
 
@@ -247,7 +252,9 @@ function persistedPatch(patch: Partial<AppSettings>): Partial<AppSettings> {
     'autoCollapseWork',
     'aiSessionTitles',
     'showMascot',
+    'notifyOnFinish',
     'workspacePrompts',
+    'customCommands',
   ]
   for (const key of keys) {
     if (key in patch) out[key] = patch[key]

@@ -54,15 +54,16 @@ Download an installer from the releases page, or build it yourself (see [desktop
 
 **Interface**
 - **Themes.** Adwaita Light and Dark, an optional Liquid Glass style, plus extension themes.
-- **Composer.** The project folder sits above the box; **+** adds files, toggles web search and Plan mode, opens MCP and switches skills. Permissions and effort are at the bottom left, the model picker (`Ctrl/⌘ M`) at the bottom right.
-- **Workspace panel.** Folder tree, file editor, git status and quick file actions.
-- **Local history.** Conversations, settings, workspaces and encrypted keys survive restarts.
+- **Composer.** The project folder sits above the box; **+** adds files, toggles web search and Plan mode, opens MCP and switches skills. Type `@` to attach workspace files by name, and `/` for built-in or custom slash prompts. Permissions and effort are at the bottom left, the model picker (`Ctrl/⌘ M`) at the bottom right.
+- **Workspace panel.** Folder tree, file editor, git status, quick file actions and a **Changes** tab that lists every file the agent wrote or edited in the current conversation with +added/−removed counts and one-click restore for one file or a whole turn.
+- **Shortcuts and notifications.** Press `?` outside a text field for the keyboard shortcut sheet (also in the command palette). A system notification fires when a turn finishes while CreateCode is in the background; toggle it in Preferences. The desktop app adds a tray icon with Show and Quit.
+- **Local history.** Conversations, settings, workspaces and encrypted keys survive restarts. Pin conversations to keep them at the top of their workspace group.
 
 **Shell.** The `shell` tool runs in your default shell: bash/zsh (login shell) on Linux and macOS, PowerShell 7 or Windows PowerShell on Windows (`cmd` as a last resort). Override with `CREATECODE_SHELL=/path/to/shell`. Plan mode accepts only read-only commands in the matching syntax.
 
 **Deploy.** Cloudflare Pages, Netlify and Vercel, for the open workspace or another existing folder. Tokens stay in the daemon and are passed to the CLIs through environment variables.
 
-Slash commands: `/search`, `/plan`, `/build`, `/compact`, `/new`, `/workspace`, `/deploy`, `/settings` and `/clear`.
+Slash commands: `/search`, `/plan`, `/build`, `/compact`, `/new`, `/workspace`, `/deploy`, `/settings` and `/clear`. Add your own prompt snippets in **Settings → Commands**: `/name args` expands to the saved prompt, filling `{{args}}` or appending the typed words.
 
 ## Extensions
 

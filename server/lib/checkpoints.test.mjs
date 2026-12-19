@@ -41,6 +41,26 @@ test('a checkpoint restores edited files and removes files the turn created', as
   await assert.rejects(() => tools.restoreCheckpoint(id), /expired|does not exist/)
 })
 
+test('a partial checkpoint restore keeps the other files undoable', async () => {
+  await writeFile(path.join(workspace, 'one.txt'), 'one-before')
+  await writeFile(path.join(workspace, 'two.txt'), 'two-before')
+  const id = 'turn_partial'
+  await tools.executeTool('write_file', { path: 'one.txt', content: 'one-after' }, { checkpoint: id })
+  await tools.executeTool('write_file', { path: 'two.txt', content: 'two-after' }, { checkpoint: id })
+
+  const first = await tools.restoreCheckpoint(id, ['one.txt'])
+  assert.deepEqual(first.restored, ['one.txt'])
+  assert.equal(await readFile(path.join(workspace, 'one.txt'), 'utf8'), 'one-before')
+  assert.equal(await readFile(path.join(workspace, 'two.txt'), 'utf8'), 'two-after')
+  const summary = await tools.checkpointSummary(id)
+  assert.deepEqual(summary.files.map((f) => f.path), ['two.txt'])
+
+  const second = await tools.restoreCheckpoint(id, ['two.txt'])
+  assert.deepEqual(second.restored, ['two.txt'])
+  assert.equal(await readFile(path.join(workspace, 'two.txt'), 'utf8'), 'two-before')
+  assert.equal(await tools.checkpointSummary(id), null)
+})
+
 test('plan mode never records a checkpoint', async () => {
   await assert.rejects(() =>
     tools.executeTool('write_file', { path: 'x.txt', content: 'a' }, { mode: 'plan', checkpoint: 'turn_plan' }),

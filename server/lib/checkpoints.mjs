@@ -122,3 +122,16 @@ export async function dropCheckpoint(id) {
   if (!isCheckpointId(id)) return
   await serial(id, () => rm(fileFor(id), { force: true }))
 }
+
+/** Forget the files already restored; the checkpoint stays while other files can still be undone. */
+export async function trimCheckpoint(id, restoredPaths = []) {
+  if (!isCheckpointId(id)) return
+  const done = new Set(Array.isArray(restoredPaths) ? restoredPaths : [])
+  await serial(id, async () => {
+    const checkpoint = await load(id)
+    if (!checkpoint) return
+    for (const relative of done) delete checkpoint.files[relative]
+    if (Object.keys(checkpoint.files).length === 0) await rm(fileFor(id), { force: true })
+    else await save(checkpoint)
+  })
+}

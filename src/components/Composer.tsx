@@ -11,13 +11,16 @@ import {
   type RefObject,
 } from 'react'
 import { FileText, ShieldCheck, Square, Upload, X } from 'lucide-react'
-import type { Attachment } from '../types'
+import type { Attachment, WorkspaceEntry } from '../types'
 import { activeModelId, hasCredentials, useSettings } from '../store/settings'
 import { useActiveModel, useProviderModels } from '../store/models'
 import { useUi } from '../store/ui'
+import { useWorkspace } from '../store/workspace'
 import { effortLabel, EFFORT_LABELS } from '../data/providers'
 import { effortOptions } from '../lib/reasoning'
 import { PERMISSION_MODES, permissionLabel, permissionMode, permissionTools } from '../lib/permissions'
+import { expandCustomCommand } from '../lib/custom-commands'
+import { readWorkspaceFile } from '../lib/daemon'
 import { cn, formatBytes, readFileAsDataUrl, readFileAsText } from '../lib/utils'
 import { ModelDeck, ModelDeckTrigger } from './ModelDeck'
 import { Popover, MenuLabel, MenuOption, TextButton } from './composer/Popover'
@@ -31,8 +34,30 @@ const TEXT_EXTENSIONS = /\.(txt|md|markdown|ts|tsx|js|jsx|mjs|cjs|json|css|scss|
 const MAX_ATTACHMENTS = 6
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_TEXT_BYTES = 512 * 1024
+const MAX_MENTIONS = 8
 
-const SLASH_COMMANDS = [
+const IMAGE_MIMES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+}
+
+function imageMimeFor(path: string) {
+  const match = /\.([a-z0-9]+)$/i.exec(path)
+  return match ? IMAGE_MIMES[match[1].toLowerCase()] ?? '' : ''
+}
+
+interface ComposerCommand {
+  name: string
+  usage: string
+  description: string
+  takesArgs: boolean
+  custom?: boolean
+}
+
+const SLASH_COMMANDS: ComposerCommand[] = [
   { name: 'search', usage: '/search <query>', description: 'Search the web and answer with sources', takesArgs: true },
   { name: 'plan', usage: '/plan [task]', description: 'Read-only investigation, then a plan', takesArgs: false },
   { name: 'build', usage: '/build [task]', description: 'Allow edits and commands', takesArgs: false },
@@ -80,7 +105,11 @@ export function Composer({
   const setMode = useSettings((state) => state.setMode)
   const notify = useUi((state) => state.notify)
   const focusToken = useUi((state) => state.composerFocus)
+  const customCommands = useSettings((state) => state.customCommands)
+  const entries = useWorkspace((state) => state.entries)
   const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [mentionIndex, setMentionIndex] = useState(0)
+  const [mentionDismissed, setMentionDismissed] = useState(false)
   const [focused, setFocused] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -117,6 +146,20 @@ export function Composer({
       ? providerModels.find((model) => model.id === modelId)?.name ?? modelId
       : 'Select model'
 
+  const allCommands = useMemo<ComposerCommand[]>(
+    () => [
+      ...SLASH_COMMANDS,
+      ...customCommands.map((command) => ({
+        name: command.name,
+        usage: `/${command.name} [args]`,
+        description: command.description || 'Custom prompt',
+        takesArgs: true,
+        custom: true,
+      })),
+    ],
+    [customCommands],
+  )
+
   const commandQuery = useMemo(() => {
     if (!value.startsWith('/') || value.includes('\n')) return null
     const first = value.slice(1).split(/\s/)[0]
@@ -126,12 +169,32 @@ export function Composer({
 
   const commandMatches = useMemo(() => {
     if (commandQuery === null) return []
-    return SLASH_COMMANDS.filter((command) => command.name.startsWith(commandQuery))
-  }, [commandQuery])
+    return allCommands.filter((command) => command.name.startsWith(commandQuery))
+  }, [commandQuery, allCommands])
+
+  const mentionQuery = useMemo(() => {
+    if (value.includes('\n')) return null
+    const match = /(?:^|\s)@([^\s@]*)$/.exec(value)
+    return match ? match[1].toLowerCase() : null
+  }, [value])
+
+  const mentionMatches = useMemo(() => {
+    if (mentionQuery === null) return []
+    const attached = new Set(attachments.map((item) => item.name))
+    return entries
+      .filter((entry) => entry.type === 'file' && !attached.has(entry.name) && entry.path.toLowerCase().includes(mentionQuery))
+      .slice(0, MAX_MENTIONS)
+  }, [mentionQuery, entries, attachments])
+  const showMentions = mentionMatches.length > 0 && !mentionDismissed
 
   useEffect(() => {
     setCommandIndex(0)
   }, [commandQuery])
+
+  useEffect(() => {
+    setMentionIndex(0)
+    setMentionDismissed(false)
+  }, [mentionQuery])
 
   useLayoutEffect(() => {
     const node = textareaRef.current
@@ -209,6 +272,59 @@ export function Composer({
     if (accepted.length > 0) setAttachments((current) => [...current, ...accepted])
   }
 
+  const attachMention = async (entry: WorkspaceEntry) => {
+    if (attachments.length >= MAX_ATTACHMENTS) {
+      notify(`You can attach up to ${MAX_ATTACHMENTS} files per message.`, 'error')
+      return
+    }
+    if (attachments.some((item) => item.name === entry.name)) {
+      notify(`${entry.name} is already attached.`, 'info')
+      return
+    }
+    try {
+      const file = await readWorkspaceFile(entry.path)
+      const baseName = entry.path.split('/').pop() || entry.name
+      const imageMime = imageMimeFor(entry.path)
+      let attachment: Attachment
+      if (file.binary) {
+        if (!imageMime || !file.base64) {
+          notify(`${baseName} is binary and cannot be attached as text.`, 'error')
+          return
+        }
+        if (file.size > MAX_IMAGE_BYTES) {
+          notify(`${baseName} is larger than 5 MB.`, 'error')
+          return
+        }
+        attachment = {
+          id: newId(),
+          name: baseName,
+          kind: 'image',
+          mime: imageMime,
+          dataUrl: `data:${imageMime};base64,${file.base64}`,
+          size: file.size,
+        }
+      } else {
+        if (file.size > MAX_TEXT_BYTES) {
+          notify(`${baseName} is larger than 512 KB.`, 'error')
+          return
+        }
+        attachment = {
+          id: newId(),
+          name: baseName,
+          kind: 'text',
+          mime: 'text/plain',
+          text: file.content,
+          size: file.size,
+        }
+      }
+      setAttachments((current) => (current.length >= MAX_ATTACHMENTS ? current : [...current, attachment]))
+      onChange(value.replace(/(^|\s)@[^\s@]*$/, '$1'))
+      requestAnimationFrame(() => textareaRef.current?.focus())
+    } catch (error) {
+      notify(error instanceof Error ? error.message : `Could not read ${entry.path}.`, 'error')
+    }
+  }
+
   const submit = async () => {
     if (streaming || submitting) return
     const text = value.trim()
@@ -216,15 +332,18 @@ export function Composer({
 
     if (text.startsWith('/') && !attachments.length) {
       const [rawName, ...rest] = text.slice(1).split(/\s+/)
-      const command = SLASH_COMMANDS.find((entry) => entry.name === rawName.toLowerCase())
-      if (command) {
-        const args = rest.join(' ').trim()
-        if (onCommand) {
+      const args = rest.join(' ').trim()
+      const command = allCommands.find((entry) => entry.name === rawName.toLowerCase())
+      if (command?.custom) {
+        const snippet = customCommands.find((item) => item.name === command.name)
+        if (snippet) {
           setSubmitting(true)
+          setPickerOpen(false)
           try {
-            const handled = await onCommand(command.name, args)
-            if (handled) {
+            const accepted = await onSend(expandCustomCommand(snippet.prompt, args), [])
+            if (accepted) {
               onChange('')
+              setAttachments([])
               requestAnimationFrame(() => textareaRef.current?.focus())
             }
           } catch (error) {
@@ -234,6 +353,21 @@ export function Composer({
           }
           return
         }
+      }
+      if (command && onCommand) {
+        setSubmitting(true)
+        try {
+          const handled = await onCommand(command.name, args)
+          if (handled) {
+            onChange('')
+            requestAnimationFrame(() => textareaRef.current?.focus())
+          }
+        } catch (error) {
+          notify(error instanceof Error ? error.message : 'That command failed.', 'error')
+        } finally {
+          setSubmitting(false)
+        }
+        return
       }
     }
 
@@ -265,8 +399,8 @@ export function Composer({
 
   const submitWith = async (text: string) => {
     const [rawName] = text.slice(1).split(/\s+/)
-    const command = SLASH_COMMANDS.find((entry) => entry.name === rawName.toLowerCase())
-    if (!command || !onCommand) return
+    const command = allCommands.find((entry) => entry.name === rawName.toLowerCase())
+    if (!command || command.custom || !onCommand) return
     setSubmitting(true)
     try {
       const handled = await onCommand(command.name, text.slice(1).split(/\s+/).slice(1).join(' '))
@@ -277,6 +411,29 @@ export function Composer({
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (showMentions) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setMentionIndex((index) => (index + 1) % mentionMatches.length)
+        return
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        setMentionIndex((index) => (index - 1 + mentionMatches.length) % mentionMatches.length)
+        return
+      }
+      if ((event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) || (event.key === 'Tab' && !event.shiftKey)) {
+        event.preventDefault()
+        const entry = mentionMatches[mentionIndex]
+        if (entry) void attachMention(entry)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMentionDismissed(true)
+        return
+      }
+    }
     if (commandMatches.length > 0) {
       if (event.key === 'ArrowDown') {
         event.preventDefault()
@@ -329,6 +486,26 @@ export function Composer({
   return (
     <div ref={rootRef} className="relative w-full">
       <ModelDeck open={pickerOpen && connected} onClose={() => setPickerOpen(false)} />
+
+      {showMentions && (
+        <SlashMenu anchorRef={rootRef} label="Attach a file">
+          <MenuLabel>Attach a file</MenuLabel>
+          {mentionMatches.map((entry, index) => (
+            <button
+              key={entry.path}
+              type="button"
+              role="option"
+              aria-selected={index === mentionIndex}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => void attachMention(entry)}
+              className="adw-menu-item gap-2"
+            >
+              <FileText size={14} className="shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{entry.path}</span>
+            </button>
+          ))}
+        </SlashMenu>
+      )}
 
       {commandMatches.length > 0 && (
         <SlashMenu anchorRef={rootRef}>
@@ -604,6 +781,8 @@ export function Composer({
             <Kbd>Enter</Kbd> new line
             <span className="mx-0.5 text-faint">·</span>
             <Kbd>/</Kbd> commands
+            <span className="mx-0.5 text-faint">·</span>
+            <Kbd>@</Kbd> files
           </span>
           <span className="flex items-center gap-1.5 sm:ml-auto">
             <ShieldCheck size={14} />
@@ -624,7 +803,15 @@ function ArrowUpIcon() {
 }
 
 /** Command list: portalled and fixed-positioned so nothing on the welcome screen can cover it. */
-function SlashMenu({ anchorRef, children }: { anchorRef: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+function SlashMenu({
+  anchorRef,
+  label = 'Commands',
+  children,
+}: {
+  anchorRef: RefObject<HTMLDivElement | null>
+  label?: string
+  children: ReactNode
+}) {
   const [box, setBox] = useState<{ left: number; width: number; bottom?: number; top?: number; maxHeight: number } | null>(null)
   useLayoutEffect(() => {
     const measure = () => {
@@ -650,7 +837,7 @@ function SlashMenu({ anchorRef, children }: { anchorRef: RefObject<HTMLDivElemen
   return createPortal(
     <div
       role="listbox"
-      aria-label="Commands"
+      aria-label={label}
       style={{ left: box.left, width: box.width, bottom: box.bottom, top: box.top, maxHeight: box.maxHeight }}
       className="adw-popover thin-scroll fixed z-[95] overflow-y-auto overscroll-contain"
     >

@@ -10,6 +10,7 @@ import { ExtensionsPanel } from './components/ExtensionsPanel'
 import { ExtensionPanelDock } from './components/ExtensionDock'
 import { TerminalPanel } from './components/TerminalPanel'
 import { CommandPalette } from './components/CommandPalette'
+import { ShortcutsModal } from './components/ShortcutsModal'
 import { Splash } from './components/Splash'
 import { ConfirmDialog, ToastHost } from './components/ui'
 import { useSettings } from './store/settings'
@@ -161,6 +162,22 @@ export default function App() {
           return
         }
       }
+      if (event.key === '?' && !mod && !event.altKey) {
+        const target = event.target instanceof HTMLElement ? event.target : null
+        const typing =
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable ||
+            Boolean(target.closest('[contenteditable="true"]')))
+        if (typing) return
+        const ui = useUi.getState()
+        if (ui.settingsOpen || ui.paletteOpen || ui.deployOpen || ui.mcpOpen || ui.extensionsOpen) return
+        event.preventDefault()
+        ui.setShortcutsOpen(!ui.shortcutsOpen)
+        return
+      }
       if (event.key === 'Escape' && useUi.getState().mobileSidebarOpen) {
         setMobileSidebarOpen(false)
       }
@@ -200,6 +217,7 @@ export default function App() {
           <ExtensionsPanel />
           <DeployModal />
           <CommandPalette />
+          <ShortcutsModal />
           <ConfirmDialog />
         </>
       )}

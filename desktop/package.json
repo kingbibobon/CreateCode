@@ -1,6 +1,6 @@
 {
   "name": "createcode-desktop",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "private": true,
   "type": "module",
   "description": "CreateCode Desktop \u2014 the CreateCode coding agent in an Electron window.",

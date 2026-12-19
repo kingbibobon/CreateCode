@@ -1,7 +1,7 @@
 // CreateCode Desktop: starts (or reuses) the CreateCode daemon and shows its UI in an
 // Electron window. The daemon runs on Electron's own Node runtime, so no
 // separate Node binary is shipped.
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, Menu, nativeImage, shell, Tray } from 'electron'
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -15,6 +15,7 @@ const HEALTH_TIMEOUT_MS = 15_000
 const OAUTH_WINDOW = 'createcode-mcp-oauth'
 
 let mainWindow = null
+let tray = null
 let daemonChild = null
 let daemonUrl = null
 let ensuring = null
@@ -288,6 +289,57 @@ function installMenu() {
   )
 }
 
+function trayIconPath() {
+  const dir = path.join(app.getAppPath(), 'build')
+  const ico = path.join(dir, 'icon.ico')
+  const png = path.join(dir, 'icon.png')
+  if (process.platform === 'win32' && existsSync(ico)) return ico
+  return existsSync(png) ? png : ico
+}
+
+/** Show or hide the main window from the tray icon; recreate it if it was closed on macOS. */
+function toggleWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    if (app.isReady()) void loadApp(createWindow())
+    return
+  }
+  if (mainWindow.isVisible() && !mainWindow.isMinimized()) {
+    mainWindow.hide()
+  } else {
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  }
+}
+
+function installTray() {
+  if (tray) return
+  try {
+    let image = nativeImage.createFromPath(trayIconPath())
+    if (image.isEmpty()) return
+    if (process.platform === 'darwin') image = image.resize({ width: 18, height: 18 })
+    tray = new Tray(image)
+    tray.setToolTip('CreateCode')
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: 'Show CreateCode', click: toggleWindow },
+        { type: 'separator' },
+        {
+          label: 'Quit CreateCode',
+          click: () => {
+            quitting = true
+            app.quit()
+          },
+        },
+      ]),
+    )
+    // macOS opens the context menu on a plain click, so only toggle directly elsewhere.
+    if (process.platform !== 'darwin') tray.on('click', toggleWindow)
+  } catch {
+    // Some Linux desktops have no tray service; the app still works without it.
+  }
+}
+
 const cliArgs = cliArguments(process.argv, process.defaultApp)
 const gotLock = cliArgs ? true : app.requestSingleInstanceLock()
 if (cliArgs) {
@@ -328,6 +380,7 @@ if (cliArgs) {
   app.whenReady().then(() => {
     app.setAppUserModelId('dev.bibobonking.createcode')
     installMenu()
+    installTray()
     void loadApp(createWindow())
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) void loadApp(createWindow())
@@ -337,5 +390,11 @@ if (cliArgs) {
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit()
   })
-  app.on('before-quit', stopDaemon)
+  app.on('before-quit', () => {
+    stopDaemon()
+    if (tray) {
+      tray.destroy()
+      tray = null
+    }
+  })
 }

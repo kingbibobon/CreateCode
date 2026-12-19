@@ -52,6 +52,7 @@ function normalizeSession(session: ChatSession): ChatSession {
       session.titleSource === 'ai' || session.titleSource === 'user' || session.titleSource === 'auto'
         ? session.titleSource
         : undefined,
+    pinned: session.pinned === true ? true : undefined,
   }
 }
 

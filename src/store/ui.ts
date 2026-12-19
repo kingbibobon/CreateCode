@@ -81,6 +81,7 @@ interface UiState {
     | 'general'
     | 'models'
     | 'tools'
+    | 'commands'
     | 'search'
     | 'skills'
     | 'mcp'
@@ -93,6 +94,8 @@ interface UiState {
   setDeployOpen: (open: boolean) => void
   paletteOpen: boolean
   setPaletteOpen: (open: boolean) => void
+  shortcutsOpen: boolean
+  setShortcutsOpen: (open: boolean) => void
   composerFocus: number
   focusComposer: () => void
   toast: Toast | null
@@ -148,6 +151,8 @@ export const useUi = create<UiState>()((set, get) => ({
   setDeployOpen: (open) => set({ deployOpen: open }),
   paletteOpen: false,
   setPaletteOpen: (open) => set({ paletteOpen: open }),
+  shortcutsOpen: false,
+  setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   composerFocus: 0,
   focusComposer: () => set((state) => ({ composerFocus: state.composerFocus + 1 })),
   toast: null,

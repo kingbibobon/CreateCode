@@ -134,6 +134,13 @@ export interface InstalledSkill {
   path: string
 }
 
+/** A user-defined slash command that expands into a prompt. */
+export interface CustomCommand {
+  name: string
+  description: string
+  prompt: string
+}
+
 export interface AppSettings {
   provider: ProviderId
   model: string
@@ -144,6 +151,8 @@ export interface AppSettings {
   systemPrompt: string
   /** Custom base prompts per workspace folder (absolute root path). Missing = use the shared prompt. */
   workspacePrompts: Record<string, string>
+  /** User-defined slash commands (/name expands to prompt, with {{args}} or appended arguments). */
+  customCommands: CustomCommand[]
   providers: Record<string, ProviderCredentials>
   searchProvider: SearchProvider
   tools: Record<BuiltinToolName, ToolSetting>
@@ -159,6 +168,8 @@ export interface AppSettings {
   aiSessionTitles: boolean
   /** Show the pixel mascot on the home screen and above the composer. */
   showMascot: boolean
+  /** Native browser/desktop notification when a turn finishes in the background. */
+  notifyOnFinish: boolean
 }
 
 export interface Attachment {
@@ -277,6 +288,8 @@ export interface ChatSession {
   titleSource?: 'auto' | 'ai' | 'user'
   /** Custom base prompt for this session only. Undefined = inherit (workspace prompt, else the shared one). */
   systemPrompt?: string
+  /** Kept at the top of its workspace group in the sidebar. */
+  pinned?: boolean
 }
 
 export type McpStatus = 'disabled' | 'disconnected' | 'connecting' | 'connected' | 'needs_auth' | 'error'
