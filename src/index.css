@@ -1,0 +1,926 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CreateCode UI: GNOME / Adwaita, soft flat.
+   Flat fills separate surfaces, shapes are generously rounded, no gradients, shadows or blur.
+   Liquid Glass lives entirely in glass.css. Colours are RGB triplets so Tailwind can add alpha. */
+
+@layer base {
+  :root,
+  [data-theme='light'] {
+    /* Official libadwaita light palette: window #fafafb, view #ffffff, headerbar #ffffff,
+       sidebar #ebebed, accent #3584e4, destructive #e01b24, success #26a269, warning #9c6e00. */
+    --canvas: 250 250 251;
+    --panel: 250 250 251;
+    --raised: 239 239 242;
+    --line: 222 222 227;
+    --ink: 43 43 47;
+    --muted: 108 108 118;
+    --faint: 148 148 157;
+    --accent: 53 132 228;
+    --accent-soft: 218 232 250;
+    --on-accent: 255 255 255;
+    --success: 38 162 105;
+    --warning: 156 110 0;
+    --danger: 192 28 40;
+    --syn-keyword: 145 65 172;
+    --syn-string: 38 162 105;
+    --syn-number: 198 70 0;
+    --syn-title: 28 113 216;
+    --syn-attr: 33 110 130;
+    --headerbar: 255 255 255;
+    --sidebar: 235 235 237;
+    --sidebar-2: 241 241 243;
+    --card: 255 255 255;
+    --popover: 255 255 255;
+    --dialog: 250 250 251;
+    --link: 28 113 216;
+    --destructive: 224 27 36;
+    --chat-font-size: 14px;
+    --chat-zoom: 0.88;
+    color-scheme: light;
+  }
+
+  /* Shared dark surfaces. Also applied to dark extension themes, which only override the base tokens. */
+  .dark {
+    --headerbar: 46 46 50;
+    --sidebar: 47 47 51;
+    --sidebar-2: 40 40 44;
+    --card: 51 51 56;
+    --popover: 56 56 61;
+    --dialog: 46 46 50;
+    --link: 120 174 237;
+    --destructive: 192 28 40;
+    color-scheme: dark;
+  }
+
+  [data-theme='dark'] {
+    /* Official libadwaita dark palette: window #222226, headerbar #2e2e32, accent #3584e4,
+       link #78aeed, success #57e389, warning #f8e45c, danger #ff7b63. */
+    --canvas: 34 34 38;
+    --panel: 34 34 38;
+    --raised: 46 46 51;
+    --line: 58 58 64;
+    --ink: 255 255 255;
+    --muted: 191 191 199;
+    --faint: 138 138 147;
+    --accent: 53 132 228;
+    --accent-soft: 38 62 98;
+    --on-accent: 255 255 255;
+    --success: 87 227 137;
+    --warning: 248 228 92;
+    --danger: 255 123 99;
+    --syn-keyword: 220 138 221;
+    --syn-string: 143 240 164;
+    --syn-number: 255 190 111;
+    --syn-title: 153 193 241;
+    --syn-attr: 111 203 213;
+    --headerbar: 46 46 50;
+    --sidebar: 47 47 51;
+    --sidebar-2: 40 40 44;
+    --card: 51 51 56;
+    --popover: 56 56 61;
+    --dialog: 46 46 50;
+    --link: 120 174 237;
+    --destructive: 192 28 40;
+    color-scheme: dark;
+  }
+
+  * { border-color: rgb(var(--line)); }
+
+  html, body, #root { height: 100%; }
+
+  body {
+    @apply bg-canvas font-sans text-[13px] leading-[1.5] text-ink antialiased;
+    overscroll-behavior: none;
+  }
+
+  ::selection { background: rgb(var(--accent) / 0.28); }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent) / 0.65);
+    outline-offset: 1px;
+  }
+
+  button, input, textarea, select { font: inherit; }
+
+  button:not(:disabled) {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input::placeholder, textarea::placeholder { color: rgb(var(--faint)); }
+}
+
+@layer components {
+  .adw-window {
+    @apply relative flex h-dvh min-h-0 flex-col overflow-hidden bg-canvas text-ink;
+  }
+
+  .adw-headerbar {
+    @apply relative z-10 flex h-12 shrink-0 items-center gap-1 border-b border-line/70 bg-headerbar px-2.5;
+  }
+
+  .adw-headerbar-title { @apply truncate text-[14px] font-bold leading-tight tracking-[-0.006em]; }
+  .adw-headerbar-subtitle { @apply truncate text-[12px] leading-tight text-muted; }
+
+  /* Buttons: Adwaita 6px corners for regular buttons, pill for suggested/destructive. */
+  .adw-btn {
+    @apply inline-flex h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-[6px] bg-ink/[.08] px-3.5 text-[13px] font-semibold text-ink hover:bg-ink/[.12] active:bg-ink/[.16] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .adw-btn-flat { @apply bg-transparent hover:bg-ink/[.07] active:bg-ink/[.12]; }
+  .adw-btn-suggested { @apply rounded-full bg-accent px-4 text-on-accent hover:bg-accent/90 active:bg-accent/80; }
+  .adw-btn-destructive { @apply rounded-full bg-destructive px-4 text-white hover:bg-destructive/90 active:bg-destructive/80; }
+
+  .adw-icon-btn {
+    @apply inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-ink/75 hover:bg-ink/[.08] hover:text-ink active:bg-ink/[.14] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .adw-icon-btn[aria-pressed='true'],
+  .adw-icon-btn[aria-expanded='true'] { @apply bg-ink/[.09] text-ink; }
+  .adw-icon-btn-sm { @apply h-[26px] w-[26px]; }
+
+  /* Entries: Adwaita filled fields, pill search, animated focus ring on the accent. */
+  .adw-entry,
+  .adw-search,
+  .adw-select {
+    @apply min-w-0 border border-transparent bg-ink/[.07] text-[13px] text-ink outline-none disabled:opacity-50;
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    transition:
+      outline-color 0.18s var(--ease-out-quint),
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease;
+  }
+  .adw-entry { @apply h-9 w-full rounded-[6px] px-3; }
+  textarea.adw-entry { @apply h-auto py-2.5 leading-[1.5]; }
+  .adw-search { @apply h-9 w-full rounded-full px-4; }
+  .adw-select { @apply h-[34px] shrink-0 rounded-[6px] px-3; }
+  .adw-entry:hover,
+  .adw-select:hover { background-color: rgb(var(--ink) / 0.09); }
+  .adw-entry:focus,
+  .adw-search:focus,
+  .adw-select:focus {
+    background-color: rgb(var(--ink) / 0.07);
+    outline-color: rgb(var(--accent) / 0.6);
+  }
+  .adw-select option { background: rgb(var(--popover)); }
+
+  /* Navigation rows */
+  .adw-nav-row {
+    @apply flex h-9 w-full items-center gap-2.5 rounded-[8px] px-3 text-left text-[13px] text-ink hover:bg-ink/[.06];
+  }
+  .adw-nav-row.is-active,
+  .adw-nav-row[aria-current='page'],
+  .adw-nav-row[aria-current='true'],
+  .adw-nav-row[aria-selected='true'] { @apply bg-ink/[.09] font-semibold; }
+  .adw-nav-row:disabled { @apply pointer-events-none opacity-45; }
+  .adw-section-label { @apply px-3 text-[12px] font-bold text-muted; }
+
+  /* Boxed list (Adwaita .card): 12px corners, hairline separators. */
+  .adw-boxed { @apply overflow-hidden rounded-[12px] border border-line/70 bg-card; }
+  .adw-boxed > * + * { @apply border-t border-line/60; }
+  .adw-row { @apply flex min-h-[48px] items-center gap-3 px-4 py-2.5 text-left text-[13px]; }
+  button.adw-row,
+  a.adw-row,
+  .adw-row-interactive { @apply w-full transition-colors duration-150 hover:bg-ink/[.045]; }
+  .adw-row.is-active { @apply bg-ink/[.06]; }
+  .adw-row-title { @apply truncate text-[13px] font-medium leading-snug text-ink; }
+  .adw-row-subtitle { @apply text-[12px] leading-snug text-muted; }
+
+  .adw-page-title { @apply text-[21px] font-bold leading-[1.2] tracking-normal text-ink; }
+  .adw-heading { @apply text-[14px] font-bold leading-snug text-ink; }
+  .adw-caption { @apply text-[12px] leading-snug text-muted; }
+
+  /* Dialogs, popovers, menus: 12px Adwaita surfaces. */
+  .adw-scrim { @apply fixed inset-0 bg-black/30; }
+  .adw-dialog { @apply relative flex flex-col overflow-hidden rounded-[12px] border border-line bg-dialog text-ink; }
+  .adw-popover { @apply rounded-[12px] border border-line bg-popover p-1.5 text-ink; }
+  .adw-menu-item {
+    @apply flex h-9 w-full items-center gap-2.5 rounded-[6px] px-3 text-left text-[13px] text-ink hover:bg-ink/[.07] disabled:pointer-events-none disabled:opacity-45;
+  }
+  .adw-menu-item.is-active,
+  .adw-menu-item[aria-selected='true'] { @apply bg-ink/[.09]; }
+  .adw-menu-sep { @apply mx-2 my-1.5 h-px bg-line; }
+
+  .adw-badge {
+    @apply inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-ink/[.08] px-1.5 text-[11px] font-bold tabular-nums text-muted;
+  }
+  .adw-badge-accent { @apply bg-accent-soft text-link; }
+  .adw-kbd {
+    @apply inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-[6px] bg-ink/[.08] px-2 text-[11px] font-semibold text-muted;
+  }
+
+  .adw-toast {
+    @apply pointer-events-auto rounded-full py-2.5 pl-4 pr-3 text-[14px];
+    background: #35353b;
+    color: #ffffff;
+  }
+  .adw-tooltip {
+    @apply rounded-[8px] px-2.5 py-1 text-[12px];
+    background: #35353b;
+    color: #ffffff;
+  }
+
+  .adw-recessed { @apply overflow-auto rounded-[10px] bg-raised p-3.5 font-mono text-[13px] leading-[1.5] text-ink; }
+
+  /* Pastel icon tiles, token-driven so they follow light, dark and extension palettes. */
+  .tint-blue { background: rgb(var(--accent) / 0.16) !important; color: rgb(var(--link)) !important; }
+  .tint-purple { background: rgb(var(--syn-keyword) / 0.15) !important; color: rgb(var(--syn-keyword)) !important; }
+  .tint-green { background: rgb(var(--success) / 0.16) !important; color: rgb(var(--success)) !important; }
+
+  .accent-text { color: rgb(var(--accent)); }
+
+  .chat-text { font-size: var(--chat-font-size, 14px); }
+  .tnum { font-variant-numeric: tabular-nums; }
+}
+
+/* Markdown prose */
+
+/* Chat screen only: shrinks messages, tool cards and the composer; other panels are untouched. */
+.chat-compact {
+  zoom: var(--chat-zoom, 0.88);
+}
+
+.md {
+  @apply font-sans text-ink;
+  font-size: var(--chat-font-size, 14px);
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.md p,
+.md li {
+  text-wrap: pretty;
+}
+
+.md > :first-child {
+  margin-top: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md p {
+  margin: 0.7em 0;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  @apply font-bold text-ink;
+  margin: 1.3em 0 0.5em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.md h1 {
+  font-size: 1.43em;
+}
+
+.md h2 {
+  font-size: 1.21em;
+}
+
+.md h3 {
+  font-size: 1.07em;
+}
+
+.md h4 {
+  font-size: 1em;
+}
+
+.md ul,
+.md ol {
+  margin: 0.65em 0;
+  padding-left: 1.4em;
+}
+
+.md ul {
+  list-style: disc;
+}
+
+.md ol {
+  list-style: decimal;
+}
+
+.md li {
+  margin: 0.25em 0;
+}
+
+.md li > p {
+  margin: 0.25em 0;
+}
+
+.md li::marker {
+  color: rgb(var(--faint));
+}
+
+.md a {
+  @apply text-link underline decoration-link/40 underline-offset-2 hover:decoration-link;
+}
+
+.md strong {
+  @apply font-bold text-ink;
+}
+
+.md code {
+  @apply rounded-[6px] bg-ink/[.07] px-[0.4em] py-[0.1em] font-mono text-[0.9em] text-ink;
+}
+
+.md pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.md blockquote {
+  margin: 0.9em 0;
+  border-left: 3px solid rgb(var(--line));
+  padding: 0.1em 0 0.1em 0.9em;
+  color: rgb(var(--muted));
+}
+
+.md hr {
+  margin: 1.4em 0;
+  border: 0;
+  border-top: 1px solid rgb(var(--line));
+}
+
+.md table {
+  margin: 1em 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93em;
+}
+
+.md th,
+.md td {
+  border: 1px solid rgb(var(--line));
+  padding: 0.45em 0.7em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.md th {
+  @apply bg-raised font-bold;
+}
+
+.md input[type='checkbox'] {
+  margin-right: 0.4em;
+  accent-color: rgb(var(--accent));
+}
+
+.md img {
+  max-width: 100%;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--line));
+}
+
+.md.is-streaming > :last-child::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.16em;
+  background: rgb(var(--ink));
+  animation: caret 1.1s steps(1) infinite;
+}
+
+/* Code blocks: boxed, recessed, quiet header. */
+.code-shell {
+  @apply my-3 overflow-hidden rounded-[12px] border border-line bg-raised;
+}
+
+.code-head {
+  @apply flex h-10 items-center justify-between border-b border-line px-4;
+}
+
+.code-lang {
+  @apply font-mono text-[12px] text-muted;
+}
+
+.code-pre {
+  @apply overflow-x-auto px-4 py-3 font-mono text-[13px] leading-[1.5];
+  tab-size: 2;
+}
+
+.code-pre code {
+  background: transparent !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  white-space: pre;
+}
+
+.hljs {
+  color: rgb(var(--ink));
+  background: transparent;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: rgb(var(--faint));
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-type {
+  color: rgb(var(--syn-keyword));
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: rgb(var(--syn-string));
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet {
+  color: rgb(var(--syn-number));
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-built_in,
+.hljs-class .hljs-title {
+  color: rgb(var(--syn-title));
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property {
+  color: rgb(var(--syn-attr));
+}
+
+.hljs-meta,
+.hljs-deletion {
+  color: rgb(var(--danger));
+}
+
+/* Overlay-style thin scrollbars (~6px, rounded). */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink) / 0.25) transparent;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: rgb(var(--ink) / 0.22);
+}
+
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--ink) / 0.4);
+}
+
+@keyframes caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---- Splash: quiet Adwaita start screen ------------------------------------ */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--panel));
+  transition: opacity 0.32s ease;
+}
+.splash.is-leaving { opacity: 0; pointer-events: none; }
+.splash-icon { animation: splash-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.splash-title { animation: splash-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; }
+.splash-body { animation: splash-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both; }
+
+@keyframes splash-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The gear is the one moving part of the mark. */
+.gear-spin {
+  transform-origin: 46.14px 17.86px;
+  animation: gear-turn 4s linear infinite;
+}
+@keyframes gear-turn { to { transform: rotate(360deg); } }
+
+.loading-bar {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.09);
+}
+.loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  animation: sweep 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@keyframes spinslow { to { transform: rotate(360deg); } }
+
+/* ---- Motion: transform, opacity and colour only ---------------------------- */
+
+:root {
+  --ease-out-quint: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes mo-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-toast {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-row {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-mark {
+  0% {
+    transform: scale(0.7);
+  }
+  55% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mo-chip {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mo-seg {
+  from {
+    transform: scale(0.94);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes mo-heat {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mo-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mo-swap {
+  from { opacity: 0; transform: rotate(-40deg) scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mo-drawer {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mo-settle {
+  from { border-color: rgb(var(--accent)); }
+  to { border-color: rgb(var(--line) / 0.6); }
+}
+/* Arriving surfaces */
+
+.adw-dialog {
+  animation: mo-dialog 0.26s var(--ease-out-quint) both;
+}
+
+.adw-popover {
+  animation: mo-pop 0.18s var(--ease-out-quint) both;
+}
+
+.adw-toast {
+  animation: mo-toast 0.32s var(--ease-out-quint) both;
+}
+
+.adw-scrim {
+  animation: mo-fade 0.2s ease-out both;
+}
+
+@media (max-width: 640px) {
+  .adw-dialog {
+    animation-name: mo-sheet;
+  }
+}
+
+/* Controls answer the pointer and the press without sliding under it. */
+
+.adw-btn,
+.adw-icon-btn,
+.adw-menu-item,
+.adw-nav-row {
+  transition-property: color, background-color, border-color, opacity, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out-quint);
+}
+
+.adw-btn:not(:disabled):active {
+  scale: 0.97;
+}
+
+.adw-icon-btn:not(:disabled):active {
+  scale: 0.93;
+}
+
+.adw-menu-item:not(:disabled):active {
+  scale: 0.985;
+}
+
+.adw-nav-row:not(:disabled):active {
+  scale: 0.99;
+}
+
+/* Segmented pills settle in when the choice changes. */
+[role='group'] > button[aria-pressed='true'] {
+  animation: mo-seg 0.2s var(--ease-out-quint);
+}
+
+/* Sidebar / settings switches get a small pop when they come on. */
+.is-checked {
+  animation: mo-mark 0.3s var(--ease-out-quint);
+}
+
+/* Conversation turns and page-group content arrive in order. */
+
+.turn-in {
+  animation: mo-rise 0.42s var(--ease-out-quint) both;
+}
+
+.welcome-stagger > * {
+  animation: mo-rise 0.55s var(--ease-out-quint) both;
+}
+
+.welcome-stagger > *:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.welcome-stagger > *:nth-child(3) {
+  animation-delay: 0.11s;
+}
+
+.welcome-stagger > *:nth-child(4) {
+  animation-delay: 0.16s;
+}
+
+.welcome-stagger > *:nth-child(5) {
+  animation-delay: 0.21s;
+}
+
+.stagger > * {
+  animation: mo-row 0.34s var(--ease-out-quint) both;
+}
+
+.stagger > *:nth-child(2) {
+  animation-delay: 30ms;
+}
+
+.stagger > *:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.stagger > *:nth-child(4) {
+  animation-delay: 90ms;
+}
+
+.stagger > *:nth-child(5) {
+  animation-delay: 120ms;
+}
+
+.stagger > *:nth-child(6) {
+  animation-delay: 150ms;
+}
+
+.stagger > *:nth-child(7) {
+  animation-delay: 180ms;
+}
+
+.stagger > *:nth-child(8) {
+  animation-delay: 210ms;
+}
+
+.stagger > *:nth-child(n + 9) {
+  animation-delay: 240ms;
+}
+
+.settings-tab {
+  animation: mo-rise 0.3s var(--ease-out-quint) both;
+}
+
+.attach-in {
+  animation: mo-chip 0.26s var(--ease-out-quint) both;
+}
+
+.jump-in {
+  animation: mo-toast 0.24s var(--ease-out-quint) both;
+}
+
+.workspace-panel {
+  animation: mo-drawer 0.3s var(--ease-out-quint) both;
+}
+
+.theme-toggle svg {
+  animation: mo-swap 0.45s var(--ease-out-quint);
+}
+
+/* Data surfaces: heatmap cells settle in, usage bars grow from the origin. */
+
+.heat-cell {
+  transition: transform 150ms var(--ease-out-quint);
+  animation: mo-heat 0.5s var(--ease-out-quint) backwards;
+}
+
+.heat-cell:hover {
+  transform: scale(1.28);
+}
+
+.usage-bar {
+  transform-origin: left center;
+  animation: mo-grow 0.7s var(--ease-out-quint) both;
+  transition: width 0.45s var(--ease-out-quint);
+}
+
+.adw-boxed.is-running { position: relative; }
+.adw-boxed.is-running::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 38%;
+  border-radius: 999px;
+  background: rgb(var(--accent));
+  animation: sweep 1.35s var(--ease-in-out-quint) infinite;
+  pointer-events: none;
+}
+.adw-boxed.is-settled { animation: mo-settle 0.55s var(--ease-out-quint) both; }
+
+.adw-entry, .adw-search, textarea, input[type='text'], input[type='search'] { caret-color: rgb(var(--accent)); }
+
+/* Header title crossfades and rises when the conversation changes. */
+@keyframes mo-title {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.adw-headerbar-title {
+  animation: mo-title 0.38s var(--ease-out-quint) both;
+}
+
+/* Adwaita switches, checks and segmented pills use a light spring on the way in. */
+.adw-btn-suggested:not(:disabled):active,
+.adw-btn-destructive:not(:disabled):active {
+  scale: 0.96;
+}
+
+/* Sidebar rows keep a quiet press state. */
+.ws-chat-row .adw-nav-row {
+  transition: background-color 0.18s ease, scale 0.18s var(--ease-spring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .heat-cell:hover { transform: none; }
+  .turn-in, .welcome-stagger > *, .stagger > *, .settings-tab, .attach-in, .jump-in, .heat-cell, .usage-bar, .adw-headerbar-title {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

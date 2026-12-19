@@ -1,0 +1,24 @@
+{
+  "name": "createcode-desktop",
+  "version": "4.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CreateCode Desktop \u2014 the CreateCode coding agent in an Electron window.",
+  "author": "Bibobonking <bibobonking@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/bibobonking/OpenSol",
+  "desktopName": "createcode.desktop",
+  "main": "electron/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^45.3.2",
+    "electron-builder": "^26.18.0"
+  }
+}
